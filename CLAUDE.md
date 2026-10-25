@@ -104,7 +104,11 @@ $sarif.runs[0].results | Where-Object { $_.level -eq 'warning' } | ForEach-Objec
   - Follow the style of [OSDP.Net releases](https://github.com/Z-bit-Systems-LLC/OSDP.Net/releases)
   - Anything inside an HTML comment is stripped before the release is created
   - Pass `-NotesFile <path>` to supply notes that are already written and skip the editor
-  - The release is created as a **draft** — review it on GitHub and publish it once the pipeline is green
+  - The release is created as a **draft** — nobody else can see it until it's published. Once the pipeline is green, publish it with `gh release edit vX.Y.Z --draft=false --latest`
+  - Each run starts by listing releases still in draft and offering to publish them, oldest first
+- Unattended releases (e.g. from Claude Code, where prompts can't be answered):
+  `pwsh scripts/release.ps1 -Version X.Y.Z -NotesFile <path> -Yes`
+  - `-Yes` answers yes to every prompt, including publishing leftover drafts, and requires `-Version` and `-NotesFile`
 - The Azure DevOps pipeline will automatically:
   - Run build and tests
   - Run code inspection

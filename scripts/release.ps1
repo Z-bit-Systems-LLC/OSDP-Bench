@@ -6,8 +6,18 @@
 
 param(
     [string]$Version,
-    [string]$NotesFile
+    [string]$NotesFile,
+    # Answers yes to every prompt, so the release runs without anyone at the keyboard
+    [switch]$Yes
 )
+
+function Confirm-Step([string]$Prompt) {
+    if ($Yes) {
+        Write-Host "$Prompt (y/n): y (-Yes)"
+        return $true
+    }
+    return (Read-Host "$Prompt (y/n)") -eq "y"
+}
 
 Write-Host "OSDP-Bench Release Process" -ForegroundColor Cyan
 Write-Host "==========================" -ForegroundColor Cyan
@@ -28,6 +38,38 @@ if ($LASTEXITCODE -ne 0) {
 if ($NotesFile -and -not (Test-Path $NotesFile)) {
     Write-Host "Error: Release notes file not found: $NotesFile" -ForegroundColor Red
     exit 1
+}
+
+# Without a keyboard there is no one to type a version or edit the notes
+if ($Yes -and (-not $Version -or -not $NotesFile)) {
+    Write-Host "Error: -Yes needs -Version and -NotesFile, since it can't prompt for them." -ForegroundColor Red
+    exit 1
+}
+
+# Releases are created as drafts and only become visible once published. A draft
+# left over from an earlier release means that step was missed, so offer it now.
+$drafts = @(gh release list --limit 100 --json tagName,isDraft | ConvertFrom-Json |
+    Where-Object { $_.isDraft -and $_.tagName -match '^v\d+\.\d+\.\d+$' } |
+    Sort-Object { [version]$_.tagName.Substring(1) })
+if ($drafts.Count -gt 0) {
+    Write-Host ""
+    Write-Host "These releases are still drafts on GitHub, so nobody else can see them:" -ForegroundColor Yellow
+    $drafts | ForEach-Object { Write-Host "  $($_.tagName)" }
+    Write-Host "Publish them only if their pipeline runs passed." -ForegroundColor Yellow
+    if (Confirm-Step "Publish them now?") {
+        # Oldest first, so the newest ends up marked as the latest release
+        for ($i = 0; $i -lt $drafts.Count; $i++) {
+            $tag = $drafts[$i].tagName
+            $latest = if ($i -eq $drafts.Count - 1) { "--latest" } else { "--latest=false" }
+            gh release edit $tag --draft=false $latest | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "Error: Could not publish $tag." -ForegroundColor Red
+                exit 1
+            }
+            Write-Host "  Published $tag" -ForegroundColor Green
+        }
+    }
+    Write-Host ""
 }
 
 # Ensure we have latest changes
@@ -95,8 +137,7 @@ Write-Host "  New version:     $Version"
 Write-Host "  Tag to create:   v$Version"
 Write-Host ""
 
-$confirm = Read-Host "Do you want to proceed with the release? (y/n)"
-if ($confirm -ne "y") {
+if (-not (Confirm-Step "Do you want to proceed with the release?")) {
     Write-Host "Release cancelled." -ForegroundColor Yellow
     exit 0
 }
@@ -176,8 +217,7 @@ Write-Host $notes
 Write-Host "----------------------------------------"
 Write-Host ""
 
-$confirmNotes = Read-Host "Release with these notes? (y/n)"
-if ($confirmNotes -ne "y") {
+if (-not (Confirm-Step "Release with these notes?")) {
     Write-Host "Release cancelled. Notes kept at $notesSource" -ForegroundColor Yellow
     exit 0
 }
@@ -219,7 +259,9 @@ Write-Host "  1. Run build and tests" -ForegroundColor Green
 Write-Host "  2. Run code inspection" -ForegroundColor Green
 Write-Host "  3. Run the full UI test suite" -ForegroundColor Green
 Write-Host ""
-Write-Host "The GitHub release is a draft. Review it and publish when the pipeline is green:" -ForegroundColor Green
-Write-Host "  $repositoryUrl/releases" -ForegroundColor Green
+Write-Host "The GitHub release is a draft and stays hidden until it is published." -ForegroundColor Yellow
+Write-Host "Once the pipeline is green, publish it with:" -ForegroundColor Yellow
+Write-Host "  gh release edit v$Version --draft=false --latest" -ForegroundColor Yellow
+Write-Host "or from $repositoryUrl/releases. The next run of this script offers to publish it if it is still a draft." -ForegroundColor Yellow
 Write-Host ""
 Write-Host "You can monitor the release progress in Azure DevOps." -ForegroundColor Green
