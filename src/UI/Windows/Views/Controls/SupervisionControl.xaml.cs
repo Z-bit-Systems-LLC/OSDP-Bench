@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -77,14 +78,14 @@ public sealed partial class SupervisionControl
             TamperBadge.Style = (Style)FindResource("Badge.Error.Outlined.Small");
             TamperBadgeText.Text = Core.Resources.Resources.GetString("Supervision_Tampered");
             TamperBadgeText.Style = (Style)FindResource("Badge.Text.Error.Small");
-            TamperTimestampText.Text = timestamp?.ToString("MM/dd/yyyy HH:mm:ss");
+            TamperTimestampText.Text = FormatTimestamp(timestamp);
         }
         else
         {
             TamperBadge.Style = (Style)FindResource("Badge.Success.Small");
             TamperBadgeText.Text = Core.Resources.Resources.GetString("Supervision_Normal");
             TamperBadgeText.Style = (Style)FindResource("Badge.Text.Small");
-            TamperTimestampText.Text = timestamp?.ToString("MM/dd/yyyy HH:mm:ss");
+            TamperTimestampText.Text = FormatTimestamp(timestamp);
         }
     }
 
@@ -102,14 +103,14 @@ public sealed partial class SupervisionControl
             PowerBadge.Style = (Style)FindResource("Badge.Error.Outlined.Small");
             PowerBadgeText.Text = Core.Resources.Resources.GetString("Supervision_PowerFailure");
             PowerBadgeText.Style = (Style)FindResource("Badge.Text.Error.Small");
-            PowerTimestampText.Text = timestamp?.ToString("MM/dd/yyyy HH:mm:ss");
+            PowerTimestampText.Text = FormatTimestamp(timestamp);
         }
         else
         {
             PowerBadge.Style = (Style)FindResource("Badge.Success.Small");
             PowerBadgeText.Text = Core.Resources.Resources.GetString("Supervision_Normal");
             PowerBadgeText.Style = (Style)FindResource("Badge.Text.Small");
-            PowerTimestampText.Text = timestamp?.ToString("MM/dd/yyyy HH:mm:ss");
+            PowerTimestampText.Text = FormatTimestamp(timestamp);
         }
     }
 
@@ -127,16 +128,19 @@ public sealed partial class SupervisionControl
             OnlineBadge.Style = (Style)FindResource("Badge.Success.Small");
             OnlineBadgeText.Text = Core.Resources.Resources.GetString("Supervision_Online");
             OnlineBadgeText.Style = (Style)FindResource("Badge.Text.Small");
-            OnlineTimestampText.Text = timestamp?.ToString("MM/dd/yyyy HH:mm:ss");
+            OnlineTimestampText.Text = FormatTimestamp(timestamp);
         }
         else
         {
             OnlineBadge.Style = (Style)FindResource("Badge.Error.Outlined.Small");
             OnlineBadgeText.Text = Core.Resources.Resources.GetString("Supervision_Offline");
             OnlineBadgeText.Style = (Style)FindResource("Badge.Text.Error.Small");
-            OnlineTimestampText.Text = timestamp?.ToString("MM/dd/yyyy HH:mm:ss");
+            OnlineTimestampText.Text = FormatTimestamp(timestamp);
         }
     }
+
+    private static string? FormatTimestamp(DateTime? timestamp) =>
+        timestamp?.ToString("MM/dd/yyyy HH:mm:ss", CultureInfo.CurrentCulture);
 
     private void ClearHistory_Click(object sender, RoutedEventArgs e)
     {

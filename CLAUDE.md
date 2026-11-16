@@ -51,6 +51,13 @@ dotnet tool install -g JetBrains.ReSharper.GlobalTools
 jb inspectcode OSDP-Bench.sln -o=results.sarif
 ```
 
+CI builds, tests and inspects on a self-hosted Linux agent (`ci/build.yml`, `ci/inspect.yml`); only the UI tests run on Windows. Linux can report warnings that Windows doesn't. To reproduce the CI inspection on Linux (e.g. WSL):
+```bash
+dotnet build OSDP-Bench.sln -c Release -p:EnableWindowsTargeting=true
+jb inspectcode OSDP-Bench.sln --no-build --properties:EnableWindowsTargeting=true -o=results.sarif
+```
+Without `EnableWindowsTargeting` the WPF projects don't resolve on Linux and inspection reports thousands of errors.
+
 ### Review Results
 ```powershell
 # Parse SARIF and display issues

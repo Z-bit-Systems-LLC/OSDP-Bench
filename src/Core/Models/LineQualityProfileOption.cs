@@ -1,3 +1,4 @@
+using System.Globalization;
 using OSDP.Net.LineQuality;
 
 namespace OSDPBench.Core.Models;
@@ -60,5 +61,5 @@ public class LineQualityProfileOption
     /// </summary>
     public string Description => Resources.Resources.GetString("LineQuality_ProfileDetail")
         .Replace("{0}", PacketsPerBaudRate.ToString())
-        .Replace("{1}", DetectionLimitPercent.ToString("0.###"));
+        .Replace("{1}", DetectionLimitPercent.ToString("0.###", CultureInfo.CurrentCulture));
 }

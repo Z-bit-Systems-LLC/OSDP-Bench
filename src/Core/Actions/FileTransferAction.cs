@@ -70,18 +70,18 @@ public class FileTransferAction : IDeviceAction
             return text;
 
         var result = new StringBuilder(text.Length * 2);
-        result.Append(char.ToUpper(text[0]));
+        result.Append(char.ToUpperInvariant(text[0]));
     
         for (int index = 1; index < text.Length; index++)
         {
             if (char.IsUpper(text[index]) && index > 0 && !char.IsUpper(text[index - 1]))
             {
                 result.Append(' ');
-                result.Append(char.ToLower(text[index]));
+                result.Append(char.ToLowerInvariant(text[index]));
             }
             else
             {
-                result.Append(char.ToLower(text[index]));
+                result.Append(char.ToLowerInvariant(text[index]));
             }
         }
     

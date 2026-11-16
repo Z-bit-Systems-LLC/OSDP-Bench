@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using OSDP.Net.Tracing;
 using OSDPBench.Core.Models;
@@ -23,7 +24,7 @@ public class ParsedPacketExporter : IPacketExporter
     {
         var builder = new StringBuilder();
         builder.AppendLine("OSDP Packet Trace Export");
-        builder.AppendLine($"Exported: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"Exported: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         builder.AppendLine("Source: OSDP-Bench");
         builder.AppendLine(new string('=', 80));
         builder.AppendLine();

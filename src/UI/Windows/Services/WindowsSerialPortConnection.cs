@@ -19,7 +19,7 @@ internal class WindowsSerialPortConnectionService : SerialPortOsdpConnection, IS
     public async Task<IEnumerable<AvailableSerialPort>> FindAvailableSerialPorts()
     {
         return await Task.FromResult(SerialPort.GetPortNames()
-            .Select(name => new AvailableSerialPort(string.Empty, name, name)).OrderBy(port => port.Name));
+            .Select(name => new AvailableSerialPort(string.Empty, name, name)).OrderBy(port => port.Name, StringComparer.Ordinal));
     }
 
     /// <inheritdoc />

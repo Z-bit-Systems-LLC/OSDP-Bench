@@ -16,7 +16,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ci", "ci", "{5D426D86-43BB-
 	ProjectSection(SolutionItems) = preProject
 		ci\azure-pipelines.yml = ci\azure-pipelines.yml
 		ci\build.yml = ci\build.yml
-		ci\package.yml = ci\package.yml
+		ci\inspect.yml = ci\inspect.yml
+		ci\ui-tests-smoke.yml = ci\ui-tests-smoke.yml
 		ci\ui-tests.yml = ci\ui-tests.yml
 	EndProjectSection
 EndProject

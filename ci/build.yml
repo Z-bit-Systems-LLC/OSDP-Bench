@@ -1,3 +1,5 @@
+# Runs on Linux. EnableWindowsTargeting lets the SDK compile the net10.0-windows WPF projects there,
+# so a broken UI build still fails this job; the UI tests run them on Windows.
 steps:
   - task: UseDotNet@2
     displayName: 'Install .NET SDK'
@@ -9,13 +11,14 @@ steps:
     displayName: 'dotnet build'
     inputs:
       command: 'build'
-      projects: '**/*.csproj'
-      arguments: '--configuration $(buildConfiguration)'
+      projects: '$(solution)'
+      arguments: '--configuration $(buildConfiguration) -p:EnableWindowsTargeting=true'
 
   - task: DotNetCoreCLI@2
     displayName: 'dotnet test'
     inputs:
       command: 'test'
+      nobuild: true
       projects: 'test/Core.Tests/Core.Tests.csproj'
       arguments: '--configuration $(buildConfiguration) --collect:"XPlat Code Coverage"'
 
@@ -33,49 +36,3 @@ steps:
       summaryFileLocation: '$(Build.SourcesDirectory)/coveragereport/Cobertura.xml'
       reportDirectory: '$(Build.SourcesDirectory)/coveragereport'
       failIfCoverageEmpty: true
-
-  - task: CmdLine@2
-    displayName: 'Install ReSharper Tools'
-    inputs:
-      script: 'dotnet tool install -g JetBrains.ReSharper.GlobalTools'
-
-  - task: CmdLine@2
-    displayName: 'Perform code inspection'
-    inputs:
-      script: 'jb inspectcode OSDP-Bench.sln -o=$(Build.ArtifactStagingDirectory)/Resharper.sarif'
-
-  - task: PublishPipelineArtifact@1
-    displayName: 'Publish Code Analysis Logs'
-    inputs:
-      targetPath: '$(Build.ArtifactStagingDirectory)'
-      artifactName: CodeAnalysisLogs
-
-  - task: PowerShell@2
-    displayName: 'Check inspection results and fail if needed'
-    inputs:
-      targetType: 'inline'
-      script: |
-        $sarifPath = "$(Build.ArtifactStagingDirectory)/Resharper.sarif"
-        $sarif = Get-Content $sarifPath | ConvertFrom-Json
-
-        $errorCount = 0
-        $warningCount = 0
-
-        foreach ($run in $sarif.runs) {
-            if ($run.results) {
-                foreach ($result in $run.results) {
-                    if ($result.level -eq "error") {
-                        $errorCount++
-                    } elseif ($result.level -eq "warning") {
-                        $warningCount++
-                    }
-                }
-            }
-        }
-
-        Write-Host "Found $errorCount errors and $warningCount warnings"
-
-        if ($errorCount -gt 0 -or $warningCount -gt 0) {
-            Write-Host "##vso[task.logissue type=error]Code inspection found $errorCount errors and $warningCount warnings"
-            exit 1
-        }

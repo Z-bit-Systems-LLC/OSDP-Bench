@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -363,7 +364,7 @@ public partial class CaptureAnalysisViewModel : ObservableObject, IDisposable
         markdown.AppendLine($"# {Resources.Resources.GetString("CaptureAnalysis_Title")}: {FileName}").AppendLine();
         markdown.AppendLine(Resources.Resources.GetString("CaptureAnalysis_AnalyzedBy")
             .Replace("{0}", ServiceName)
-            .Replace("{1}", _analyzedAt.ToString("g")));
+            .Replace("{1}", _analyzedAt.ToString("g", CultureInfo.CurrentCulture)));
 
         if (Summary != null)
         {

@@ -44,5 +44,8 @@ public interface ISerialPortConnectionService : IOsdpConnection
     /// return null and the caller reports the feature as unavailable rather than failing later.
     /// </remarks>
     IRetunableOsdpConnection? GetRetunableConnection(string portName, int baudRate) =>
+        // Implementations derive from OSDP.Net's SerialPortOsdpConnection, which is retunable, and most of them
+        // live in the platform apps outside this solution, so the analyzer can't see a type that has both
+        // ReSharper disable once SuspiciousTypeConversion.Global
         GetConnection(portName, baudRate) as IRetunableOsdpConnection;
 }

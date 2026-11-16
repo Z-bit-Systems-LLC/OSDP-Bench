@@ -16,8 +16,12 @@ schedules:
     - main
   always: true
 
+# Self-hosted agents; the SDK, NuGet and ReSharper caches persist between runs.
+# The UI tests drive the WPF app and stay on hosted Windows agents.
 pool:
-  vmImage: 'windows-latest'
+  name: Default
+  demands:
+  - Agent.OS -equals Linux
 
 variables:
   solution: 'OSDP-Bench.sln'
@@ -28,15 +32,24 @@ stages:
     displayName: 'Build, Test, and Inspect'
     jobs:
       - job: build
-        displayName: 'Build, Test, and Inspect'
+        displayName: 'Build and Test'
         steps:
           - checkout: self
             submodules: true
           - template: build.yml
 
+      - job: inspect
+        displayName: 'Inspect'
+        steps:
+          - checkout: self
+            submodules: true
+          - template: inspect.yml
+
   - stage: Test
     displayName: 'UI Tests'
     dependsOn: Build
+    pool:
+      vmImage: 'windows-latest'
     jobs:
       - job: ui_tests_smoke
         displayName: 'UI Smoke Tests'
