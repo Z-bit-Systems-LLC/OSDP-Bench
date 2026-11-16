@@ -22,17 +22,10 @@ steps:
       projects: 'test/Core.Tests/Core.Tests.csproj'
       arguments: '--configuration $(buildConfiguration) --collect:"XPlat Code Coverage"'
 
-  - task: reportgenerator@5
-    displayName: 'Generate Code Coverage Report'
-    inputs:
-      reports: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
-      targetdir: '$(Build.SourcesDirectory)/coveragereport'
-      reporttypes: 'Cobertura;HtmlInline_AzurePipelines'
-
+  # Version 2 runs ReportGenerator itself, merging every file matched here into the summary and the
+  # HTML report, so the coverlet output is published directly rather than through a separate step.
   - task: PublishCodeCoverageResults@2
     displayName: 'Publish Code Coverage Results'
     inputs:
-      codeCoverageTool: 'Cobertura'
-      summaryFileLocation: '$(Build.SourcesDirectory)/coveragereport/Cobertura.xml'
-      reportDirectory: '$(Build.SourcesDirectory)/coveragereport'
+      summaryFileLocation: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
       failIfCoverageEmpty: true
