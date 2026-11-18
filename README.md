@@ -2,8 +2,8 @@
 
 A professional tool for configuring and troubleshooting OSDP devices.
 
-[![.NET](https://img.shields.io/badge/.NET-10.0-blue)](https://dotnet.microsoft.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Z-bit-Systems-LLC/OSDP-Bench)](https://github.com/Z-bit-Systems-LLC/OSDP-Bench/releases/latest)
+[![Build Status](https://dev.azure.com/Z-bitSystems/OSDP%20Bench/_apis/build/status/Z-bit-Systems-LLC.OSDP-Bench?branchName=main)](https://dev.azure.com/Z-bitSystems/OSDP%20Bench/_build/latest?definitionId=3&branchName=main)
 
 ## About
 
