@@ -8,6 +8,7 @@
       xmlns:converters="clr-namespace:ZBitSystems.Wpf.UI.Converters;assembly=ZBitSystems.Wpf.UI"
       xmlns:appConverters="clr-namespace:OSDPBench.Windows.Converters"
       xmlns:lineQuality="clr-namespace:OSDP.Net.LineQuality;assembly=OSDP.Net"
+      xmlns:models="clr-namespace:OSDPBench.Core.Models;assembly=OSDPBench.Core"
       xmlns:localization="clr-namespace:ZBitSystems.Wpf.UI.Localization;assembly=ZBitSystems.Wpf.UI"
       mc:Ignorable="d"
       d:DataContext="{d:DesignInstance local:LineQualityPage, IsDesignTimeCreatable=False}"
@@ -477,15 +478,30 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Card}">
-                    <ui:Button Name="SaveReportButton"
-                               AutomationProperties.AutomationId="LineQuality_SaveReport"
-                               Content="{localization:Localize LineQuality_SaveReport}"
-                               Appearance="Primary"
-                               Command="{Binding ViewModel.SaveReportCommand}">
-                        <ui:Button.Icon>
+                    <ui:DropDownButton Name="SaveReportButton"
+                                       AutomationProperties.AutomationId="LineQuality_SaveReport"
+                                       Content="{localization:Localize LineQuality_SaveReport}"
+                                       Appearance="Primary">
+                        <ui:DropDownButton.Icon>
                             <ui:SymbolIcon Symbol="ArrowDownload24" />
-                        </ui:Button.Icon>
-                    </ui:Button>
+                        </ui:DropDownButton.Icon>
+                        <ui:DropDownButton.Flyout>
+                            <!-- The menu opens in a popup outside the page, so it borrows the button's data context.
+                                 Each item sets its parameter before its command, so the command's first
+                                 can-execute check already knows which format it is for. -->
+                            <ContextMenu DataContext="{Binding PlacementTarget.(FrameworkElement.DataContext), RelativeSource={RelativeSource Self}}"
+                                         d:DataContext="{d:DesignInstance local:LineQualityPage, IsDesignTimeCreatable=False}">
+                                <MenuItem AutomationProperties.AutomationId="LineQuality_SaveReportPdf"
+                                          Header="{localization:Localize LineQuality_ReportFormat_Pdf}"
+                                          CommandParameter="{x:Static models:LineQualityReportFormat.Pdf}"
+                                          Command="{Binding ViewModel.SaveReportCommand}" />
+                                <MenuItem AutomationProperties.AutomationId="LineQuality_SaveReportMarkdown"
+                                          Header="{localization:Localize LineQuality_ReportFormat_Markdown}"
+                                          CommandParameter="{x:Static models:LineQualityReportFormat.Markdown}"
+                                          Command="{Binding ViewModel.SaveReportCommand}" />
+                            </ContextMenu>
+                        </ui:DropDownButton.Flyout>
+                    </ui:DropDownButton>
 
                     <ui:Button Name="ClearLineDetailsButton"
                                AutomationProperties.AutomationId="LineQuality_ClearLineDetails"

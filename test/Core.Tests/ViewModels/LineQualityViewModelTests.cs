@@ -625,6 +625,122 @@ namespace OSDPBench.Core.Tests.ViewModels
             });
         }
 
+        /// <summary>
+        /// Builds a view model that has just finished a run, with the save dialog set up to accept
+        /// whatever it is handed, keep it for the test to inspect, and say it went into the job folder.
+        /// </summary>
+        private async Task<(LineQualityViewModel ViewModel, List<(string FileName, byte[] Data)> Saved)>
+            CreateViewModelWithResults()
+        {
+            var saved = new List<(string FileName, byte[] Data)>();
+            _dialogServiceMock
+                .Setup(service => service.SaveFileWithDataAsync(It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<byte[]>(), It.IsAny<string>()))
+                .Callback<string, string, byte[], string>((_, fileName, data, _) => saved.Add((fileName, data)))
+                .ReturnsAsync((string _, string fileName, byte[] _, string _) => $@"C:\jobs\site-a\{fileName}");
+            _lineQualityServiceMock
+                .Setup(service => service.RunTestAsync(It.IsAny<string>(), It.IsAny<LineQualityOptions>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Helpers.LineQualityReportBuilder.CreateSampleReport());
+
+            var viewModel = await CreateViewModel(new LineQualityUserSettings());
+            await viewModel.StartTestCommand.ExecuteAsync(null);
+            viewModel.InstallationLocation = "Panel 3, Drop 2";
+
+            return (viewModel, saved);
+        }
+
+        [Test]
+        public async Task SaveReport_SavesAPdfThroughTheSaveFileDialog()
+        {
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Pdf);
+
+            var (fileName, data) = saved.Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(fileName, Does.StartWith("line-quality-Panel-3-Drop-2-").And.EndWith(".pdf"));
+                Assert.That(System.Text.Encoding.ASCII.GetString(data, 0, 5), Is.EqualTo("%PDF-"));
+                Assert.That(Helpers.PdfInspector.Read(data).Text, Does.Contain("Panel 3, Drop 2"));
+            });
+
+            // One file the technician names, not a folder the app fills.
+            _dialogServiceMock.Verify(service => service.SaveFilesWithDataAsync(It.IsAny<string>(),
+                It.IsAny<IEnumerable<(string FileName, byte[] Data)>>(), It.IsAny<string>()), Times.Never);
+            _dialogServiceMock.Verify(
+                service => service.ShowExceptionDialog(It.IsAny<string>(), It.IsAny<Exception>()), Times.Never);
+        }
+
+        [Test]
+        public async Task SaveReport_SavesMarkdownWhenThatIsTheFormatPicked()
+        {
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
+
+            var (fileName, data) = saved.Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(fileName, Does.EndWith(".md"));
+                Assert.That(System.Text.Encoding.UTF8.GetString(data), Does.StartWith("# OSDP Line Quality Test Report"));
+            });
+        }
+
+        [Test]
+        public async Task SaveReport_SavesAPdfForAFrontEndThatOffersNoChoiceOfFormat()
+        {
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            Assert.That(viewModel.SaveReportCommand.CanExecute(null), Is.True,
+                "A save button bound without a format should still be enabled once there is a report.");
+
+            await viewModel.SaveReportCommand.ExecuteAsync(null);
+
+            Assert.That(saved.Single().FileName, Does.EndWith(".pdf"));
+        }
+
+        [Test]
+        public async Task SaveReport_ConfirmsWhereTheFileWentAndOpensTheNextSaveThere()
+        {
+            var (viewModel, _) = await CreateViewModelWithResults();
+
+            LineQualityUserSettings persisted = null;
+            _userSettingsServiceMock
+                .Setup(service => service.UpdateLineQualitySettingsAsync(It.IsAny<LineQualityUserSettings>()))
+                .Callback<LineQualityUserSettings>(settings => persisted = settings)
+                .Returns(Task.CompletedTask);
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Pdf);
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(persisted?.ReportDestination, Does.StartWith(@"C:\jobs\site-a\").And.EndWith(".md"));
+                _dialogServiceMock.Verify(service => service.SaveFileWithDataAsync(It.IsAny<string>(),
+                    It.Is<string>(name => name.EndsWith(".md")), It.IsAny<byte[]>(),
+                    It.Is<string>(location => location != null && location.StartsWith(@"C:\jobs\site-a\") && location.EndsWith(".pdf"))));
+                _dialogServiceMock.Verify(service => service.ShowMessageDialog(It.IsAny<string>(),
+                    It.Is<string>(message => message.Contains(@"C:\jobs\site-a\line-quality-")),
+                    MessageIcon.Information), Times.Exactly(2));
+            });
+        }
+
+        [Test]
+        public async Task SaveReport_LeavesEverythingAsItWasWhenTheDialogIsCancelled()
+        {
+            var (viewModel, _) = await CreateViewModelWithResults();
+            _dialogServiceMock
+                .Setup(service => service.SaveFileWithDataAsync(It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<byte[]>(), It.IsAny<string>()))
+                .ReturnsAsync((string)null);
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Pdf);
+
+            _dialogServiceMock.Verify(service => service.ShowMessageDialog(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<MessageIcon>()), Times.Never);
+        }
+
         private static async Task RunWithInlineSynchronizationContext(Func<Task> action)
         {
             var previous = SynchronizationContext.Current;

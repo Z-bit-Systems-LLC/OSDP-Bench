@@ -6,6 +6,7 @@ using OSDP.Net.LineQuality;
 using OSDP.Net.Tracing;
 using OSDPBench.Core.Models;
 using OSDPBench.Core.Services;
+using OSDPBench.Core.Services.Export;
 
 namespace OSDPBench.Core.ViewModels.Pages;
 
@@ -576,22 +577,34 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
 
     #region Report
 
+    /// <summary>
+    /// Saves the report in the given format, letting the technician name the file and choose where
+    /// it goes in the platform's own save dialog.
+    /// </summary>
+    /// <param name="format">
+    /// The format to save in, or null for PDF, which is what a front end that offers no choice of
+    /// format saves.
+    /// </param>
     [RelayCommand(CanExecute = nameof(HasResults))]
-    private async Task SaveReport()
+    private async Task SaveReport(LineQualityReportFormat? format)
     {
         if (_report == null) return;
+
+        var report = _report;
+        var chosenFormat = format ?? LineQualityReportFormat.Pdf;
 
         await ExceptionHelper.ExecuteSafelyAsync(
             _dialogService,
             Resources.Resources.GetString("LineQuality_SaveReport"),
             async () =>
             {
-                string markdown = LineQualityMarkdownReport.Render(_report, BuildMetadata());
-                string fileName = LineQualityReportFileName.Build(InstallationLocation, DateTime.Now);
+                byte[] content = RenderReport(report, chosenFormat);
+                string fileName = LineQualityReportFileName.Build(InstallationLocation, DateTime.Now, chosenFormat);
 
-                string? destination = await _dialogService.SaveFilesWithDataAsync(
+                string? destination = await _dialogService.SaveFileWithDataAsync(
                     Resources.Resources.GetString("LineQuality_SelectReportDestination"),
-                    [(fileName, Encoding.UTF8.GetBytes(markdown))],
+                    fileName,
+                    content,
                     _reportDestination);
 
                 if (destination == null) return;
@@ -604,10 +617,16 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
 
                 await _dialogService.ShowMessageDialog(
                     Resources.Resources.GetString("LineQuality_SaveReport"),
-                    Resources.Resources.GetString("LineQuality_ReportSaved").Replace("{0}", fileName),
+                    Resources.Resources.GetString("LineQuality_ReportSaved").Replace("{0}", destination),
                     MessageIcon.Information);
             });
     }
+
+    private byte[] RenderReport(LineQualityReport report, LineQualityReportFormat format) => format switch
+    {
+        LineQualityReportFormat.Pdf => LineQualityPdfReport.Render(report, BuildMetadata()),
+        _ => Encoding.UTF8.GetBytes(LineQualityMarkdownReport.Render(report, BuildMetadata()))
+    };
 
     private LineQualityReportMetadata BuildMetadata() => new()
     {

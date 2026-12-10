@@ -21,6 +21,7 @@ public static class LineQualityReportFileName
     /// </summary>
     /// <param name="installationLocation">Where the line runs, or null or blank when not given.</param>
     /// <param name="timestamp">When the report was saved.</param>
+    /// <param name="format">The format the report is saved in, which sets the extension.</param>
     /// <returns>A file name that is safe on every supported platform.</returns>
     /// <remarks>
     /// Everything in the location that is not a letter or a digit becomes a separator, which covers
@@ -28,8 +29,11 @@ public static class LineQualityReportFileName
     /// awkward to type. A location that survives as nothing, because it was punctuation alone,
     /// falls back to the timestamp on its own.
     /// </remarks>
-    public static string Build(string? installationLocation, DateTime timestamp) =>
-        $"line-quality-{Label(installationLocation)}{timestamp:yyyyMMdd-HHmmss}.md";
+    public static string Build(string? installationLocation, DateTime timestamp, LineQualityReportFormat format) =>
+        $"line-quality-{Label(installationLocation)}{timestamp:yyyyMMdd-HHmmss}{Extension(format)}";
+
+    private static string Extension(LineQualityReportFormat format) =>
+        format == LineQualityReportFormat.Pdf ? ".pdf" : ".md";
 
     private static string Label(string? installationLocation)
     {

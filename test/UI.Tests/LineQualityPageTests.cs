@@ -8,10 +8,14 @@ using Moq;
 using NUnit.Framework;
 using OSDP.Net.LineQuality;
 using OSDP.Net.Tracing;
+using OSDPBench.Core.Models;
 using OSDPBench.Core.ViewModels.Pages;
 using OSDPBench.UI.Tests.Helpers;
 using OSDPBench.Windows.Views.Controls;
 using OSDPBench.Windows.Views.Pages;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using DropDownButton = Wpf.Ui.Controls.DropDownButton;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace OSDPBench.UI.Tests;
 
@@ -358,6 +362,66 @@ public class LineQualityPageTests : UiTestBase
         }
         finally
         {
+            TestApp.RestoreLineQualityDefaults();
+        }
+    }
+
+    /// <summary>
+    /// The Save Report menu, read from the button rather than through UI Automation: the menu
+    /// opens in a popup window of its own, outside the main window the other lookups search.
+    /// </summary>
+    private ContextMenu SaveReportMenu() =>
+        (ContextMenu)((DropDownButton)TestApp.GetService<LineQualityPage>().FindName("SaveReportButton")!).Flyout!;
+
+    [Test]
+    public void SaveReportOpensAMenuThatSavesEitherFormat()
+    {
+        var viewModel = InvokeOnUI(() => TestApp.GetService<LineQualityViewModel>());
+
+        TestApp.MockLineQuality
+            .Setup(service => service.RunTestAsync(It.IsAny<string>(), It.IsAny<LineQualityOptions>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(LineQualityReportBuilder.CreateSampleReport());
+
+        try
+        {
+            InvokeOnUI(() => viewModel.StartTestCommand.Execute(null));
+            Assert.That(AssemblySetup.Retry(
+                    () => InvokeOnUI(() => viewModel.HasResults) ? "done" : null,
+                    TimeSpan.FromSeconds(5)),
+                Is.EqualTo("done"), "The run should complete and produce results.");
+
+            var saveButton = WaitForElement("LineQuality_SaveReport");
+            Assert.That(saveButton, Is.Not.Null, "Save Report button should be shown once a run completes.");
+
+            ClickInView(saveButton!);
+            Assert.That(AssemblySetup.Retry(
+                    () => InvokeOnUI(() => SaveReportMenu().IsOpen) ? "open" : null,
+                    TimeSpan.FromSeconds(2)),
+                Is.EqualTo("open"), "Clicking Save Report should open its menu.");
+
+            // The menu sits outside the page, so a broken data context would leave both items
+            // bound to nothing and disabled, which is easy to miss by eye.
+            Assert.That(AssemblySetup.Retry(
+                    () => InvokeOnUI(() => SaveReportMenu().Items.OfType<MenuItem>().All(item => item.IsEnabled))
+                        ? "enabled"
+                        : null,
+                    TimeSpan.FromSeconds(2)),
+                Is.EqualTo("enabled"), "Both formats should be offered once there is a report to save.");
+
+            var items = InvokeOnUI(() => SaveReportMenu().Items.OfType<MenuItem>()
+                .Select(item => (item.Command, item.CommandParameter)).ToArray());
+            Assert.Multiple(() =>
+            {
+                Assert.That(items.Select(item => item.CommandParameter),
+                    Is.EqualTo(new object[] { LineQualityReportFormat.Pdf, LineQualityReportFormat.Markdown }));
+                Assert.That(items.Select(item => item.Command),
+                    Has.All.SameAs(InvokeOnUI(() => viewModel.SaveReportCommand)));
+            });
+        }
+        finally
+        {
+            InvokeOnUI(() => SaveReportMenu().IsOpen = false);
             TestApp.RestoreLineQualityDefaults();
         }
     }

@@ -101,8 +101,11 @@ internal class WindowsDialogService : IDialogService
             dialog.Filter = $"*{extension}|*{extension}";
         }
 
-        // The location handed back is the last file saved, so the dialog reopens in its folder
-        var initialDirectory = string.IsNullOrWhiteSpace(initialLocation) ? null : Path.GetDirectoryName(initialLocation);
+        // The location handed back is the last file saved, so the dialog reopens in its folder. A folder
+        // is opened as it is: that is what a caller that used to save through the folder picker kept.
+        var initialDirectory = string.IsNullOrWhiteSpace(initialLocation) ? null
+            : Directory.Exists(initialLocation) ? initialLocation
+            : Path.GetDirectoryName(initialLocation);
         if (initialDirectory != null && Directory.Exists(initialDirectory))
         {
             dialog.InitialDirectory = initialDirectory;
