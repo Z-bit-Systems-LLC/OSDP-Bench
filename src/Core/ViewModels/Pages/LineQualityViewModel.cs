@@ -34,6 +34,16 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
     private bool _isDisposed;
 
     /// <summary>
+    /// Whether the adapter's latency timer was lowered when the last run started, or null when
+    /// the platform cannot tell.
+    /// </summary>
+    /// <remarks>
+    /// Read when the run starts rather than when the report is saved, because the driver applies
+    /// the timer as the port opens: a change made afterwards did not shape these response times.
+    /// </remarks>
+    private bool? _latencyTimerLowered;
+
+    /// <summary>
     /// Where the last report was saved, handed back to the save dialog so a job's reports land in
     /// one folder without walking the same path back on every drop.
     /// </summary>
@@ -303,6 +313,7 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
         };
 
         ClearResults();
+        _latencyTimerLowered = _serialPortConnectionService.IsLatencyTimerLowered(portName);
         ProgressPercent = 0;
         ProgressMessage = Resources.Resources.GetString("LineQuality_Starting");
         IsTestRunning = true;
@@ -633,6 +644,7 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
         TesterName = NullIfBlank(TesterName),
         InstallationLocation = NullIfBlank(InstallationLocation),
         CableDescription = NullIfBlank(CableDescription),
+        AdapterLatencyTimerAdjusted = _latencyTimerLowered,
         Notes = NullIfBlank(Notes)
     };
 

@@ -48,4 +48,22 @@ public interface ISerialPortConnectionService : IOsdpConnection
         // live in the platform apps outside this solution, so the analyzer can't see a type that has both
         // ReSharper disable once SuspiciousTypeConversion.Global
         GetConnection(portName, baudRate) as IRetunableOsdpConnection;
+
+    /// <summary>
+    /// Gets whether the latency timer of the USB serial adapter behind a port has been lowered
+    /// from its default, or null when the platform cannot tell.
+    /// </summary>
+    /// <param name="portName">The name of the serial port.</param>
+    /// <returns>
+    /// True when the timer is set below the adapter's default, false when it is at the default or
+    /// above, and null when the port is not on an adapter whose timer the platform can read.
+    /// </returns>
+    /// <remarks>
+    /// A USB serial adapter holds the bytes it receives until its buffer fills or its latency
+    /// timer expires, 16 ms by default on FTDI adapters, and that wait is part of every response
+    /// time the line quality test measures. The report records whether the timer was lowered so
+    /// the times can be read for what they are. Platforms that cannot find out leave it to this
+    /// default, and the report shows a blank for the technician to fill in.
+    /// </remarks>
+    bool? IsLatencyTimerLowered(string portName) => null;
 }

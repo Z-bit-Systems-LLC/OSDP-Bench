@@ -687,6 +687,49 @@ namespace OSDPBench.Core.Tests.ViewModels
             });
         }
 
+        [TestCase(true, "Yes")]
+        [TestCase(false, "No")]
+        public async Task SaveReport_RecordsWhetherTheAdapterLatencyTimerWasLowered(bool lowered, string expected)
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered("COM3"))
+                .Returns(lowered);
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
+
+            Assert.That(System.Text.Encoding.UTF8.GetString(saved.Single().Data),
+                Does.Contain($"| Adapter Latency Timer Adjusted | {expected} |"));
+        }
+
+        [Test]
+        public async Task SaveReport_LeavesTheAdapterLatencyTimerBlankWhenThePlatformCannotTell()
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered(It.IsAny<string>()))
+                .Returns((bool?)null);
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
+
+            Assert.That(System.Text.Encoding.UTF8.GetString(saved.Single().Data),
+                Does.Contain("| Adapter Latency Timer Adjusted |  |"));
+        }
+
+        [Test]
+        public async Task SaveReport_RecordsTheLatencyTimerTheRunWasMadeWith()
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered("COM3"))
+                .Returns(true);
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            // Put back to the default after the run, which cannot change the times already measured.
+            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered("COM3"))
+                .Returns(false);
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
+
+            Assert.That(System.Text.Encoding.UTF8.GetString(saved.Single().Data),
+                Does.Contain("| Adapter Latency Timer Adjusted | Yes |"));
+        }
+
         [Test]
         public async Task SaveReport_SavesAPdfForAFrontEndThatOffersNoChoiceOfFormat()
         {

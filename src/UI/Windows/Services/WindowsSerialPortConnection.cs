@@ -36,4 +36,11 @@ internal class WindowsSerialPortConnectionService : SerialPortOsdpConnection, IS
     {
         return new WindowsSerialPortConnectionService(portName, baudRate);
     }
+
+    /// <inheritdoc />
+    /// <remarks>Only FTDI adapters are recognized; any other port is reported as unknown.</remarks>
+    public bool? IsLatencyTimerLowered(string portName) =>
+        FtdiAdapterSettings.FindLatencyTimer(portName) is { } latencyTimer
+            ? latencyTimer < FtdiAdapterSettings.DefaultLatencyTimerMs
+            : null;
 }
