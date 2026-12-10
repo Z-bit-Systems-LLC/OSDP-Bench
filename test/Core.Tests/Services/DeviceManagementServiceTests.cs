@@ -231,19 +231,17 @@ namespace OSDPBench.Core.Tests.Services
         }
 
         [Test]
-        public void DiscoverDevice_CancellationRequested_ThrowsOperationCanceledException()
+        public async Task DiscoverDevice_CancellationRequested_ThrowsOperationCanceledException()
         {
             // Arrange
             var mockConnections = new List<IOsdpConnection> { _connectionMock.Object };
             var progressCallback = new DiscoveryProgress(UpdateStatus);
-            var cts = new CancellationTokenSource();
-            cts.Cancel(); // Cancel the token immediately
-            
+            using var cts = new CancellationTokenSource();
+            await cts.CancelAsync(); // Cancel the token immediately
+
             // Act & Assert
-            Assert.ThrowsAsync<OperationCanceledException>(async () => 
-            {
-                await _deviceManagementService.DiscoverDevice(mockConnections, progressCallback, cts.Token);
-            });
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                _deviceManagementService.DiscoverDevice(mockConnections, progressCallback, cts.Token));
         }
 
         #endregion

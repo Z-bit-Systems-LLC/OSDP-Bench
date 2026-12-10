@@ -43,10 +43,10 @@ public class FileTransferParametersTests
     }
 
     [Test]
-    public void ReadFileDataAsync_WithNoFile_Throws()
+    public async Task ReadFileDataAsync_WithNoFile_Throws()
     {
         var parameters = new FileTransferParameters();
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => parameters.ReadFileDataAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => parameters.ReadFileDataAsync());
     }
 }
