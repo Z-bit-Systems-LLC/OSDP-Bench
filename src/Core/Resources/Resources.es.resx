@@ -1066,7 +1066,7 @@
   </data>
   <data name="LineQuality_SaveReport" xml:space="preserve">
     <value>Informe de guardado</value>
-    <comment>Button that writes the Markdown commissioning report</comment>
+    <comment>Drop-down button whose menu saves the commissioning report as a PDF or Markdown file</comment>
   </data>
   <data name="LineQuality_SelectReportDestination" xml:space="preserve">
     <value>Seleccione el destino para el informe de calidad de línea</value>
@@ -1075,6 +1075,14 @@
   <data name="LineQuality_ReportSaved" xml:space="preserve">
     <value>Informe guardado como {0}</value>
     <comment>Confirmation after saving; {0} is the file name</comment>
+  </data>
+  <data name="LineQuality_ReportFormat_Pdf" xml:space="preserve">
+    <value>PDF (.pdf)</value>
+    <comment>Save Report menu item that saves the report as a PDF document; a file format name, usually left untranslated</comment>
+  </data>
+  <data name="LineQuality_ReportFormat_Markdown" xml:space="preserve">
+    <value>Markdown (.md)</value>
+    <comment>Save Report menu item that saves the report as a Markdown text file; a file format name, usually left untranslated</comment>
   </data>
   <data name="LineQuality_ResponderIntroduction" xml:space="preserve">
     <value>Responde al tráfico de prueba de calidad de línea desde un controlador al otro extremo del cable. Empieza en 9600 baudios y sigue al controlador a través de cambios de velocidad, volviendo a 9600 tras 30 segundos de silencio.</value>
