@@ -99,21 +99,123 @@ public class ConfigurationViewModelTests
     }
     
     [Test]
-    public void ConfigurationViewModel_InitializesSerialPortsOnStartup_HandlesException()
+    public async Task ConfigurationViewModel_InitializesSerialPortsOnStartup_HandlesException()
     {
         // Arrange
         _serialPortConnectionServiceMock.Setup(x => x.FindAvailableSerialPorts())
             .ThrowsAsync(new Exception("Test exception"));
-        
+
         // Act - Create a new view model which should trigger initialization
-        var newViewModel = new ConfigurationViewModel(
+        using var newViewModel = new ConfigurationViewModel(
             _dialogServiceMock.Object,
             _deviceManagementServiceMock.Object,
             _serialPortConnectionServiceMock.Object);
-        
+
         // Assert - InitializationComplete should throw the exception
-        Assert.ThrowsAsync<Exception>(async () => await newViewModel.InitializationComplete);
+        await Assert.ThrowsAsync<Exception>(async () => await newViewModel.InitializationComplete);
         Assert.That(newViewModel.StatusLevel, Is.EqualTo(StatusLevel.NotReady));
+    }
+
+    [Test]
+    public void ConfigurationViewModel_InitialScan_FillsPortsBeforeConstructorReturns()
+    {
+        // Arrange - a scan that finishes at once, as the Windows port scan does
+        SetupSerialPortMockWithPorts(CreateTestSerialPorts());
+
+        // Act
+        using var viewModel = new ConfigurationViewModel(
+            _dialogServiceMock.Object,
+            _deviceManagementServiceMock.Object,
+            _serialPortConnectionServiceMock.Object);
+
+        // Assert - the ports are in place before a page can bind to the list
+        Assert.That(viewModel.InitializationComplete.IsCompletedSuccessfully, Is.True);
+        Assert.That(viewModel.AvailableSerialPorts, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task ConfigurationViewModel_InitialScan_ChangesPortsOnCreatingThreadContext()
+    {
+        // Arrange - a scan that finishes after the view model is created, on a context that holds
+        // posted work until it is run, as a UI thread does while it is busy binding the page
+        var scan = new TaskCompletionSource<IEnumerable<AvailableSerialPort>>();
+        _serialPortConnectionServiceMock.Setup(x => x.FindAvailableSerialPorts())
+            .Returns(scan.Task);
+        var creatingContext = new QueuingSynchronizationContext();
+
+        using var viewModel = CreateViewModelOn(creatingContext);
+        var contextsOfChanges = new List<SynchronizationContext>();
+        viewModel.AvailableSerialPorts.CollectionChanged += (_, _) =>
+            contextsOfChanges.Add(SynchronizationContext.Current);
+
+        // Act
+        scan.SetResult(CreateTestSerialPorts());
+        creatingContext.RunPending();
+        await viewModel.InitializationComplete;
+
+        // Assert - every change to the bound list came through the context it was created on
+        Assert.That(viewModel.AvailableSerialPorts, Has.Count.EqualTo(2));
+        Assert.That(contextsOfChanges, Has.Count.EqualTo(2));
+        Assert.That(contextsOfChanges, Is.All.SameAs(creatingContext));
+    }
+
+    private ConfigurationViewModel CreateViewModelOn(SynchronizationContext context)
+    {
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(context);
+        try
+        {
+            return new ConfigurationViewModel(
+                _dialogServiceMock.Object,
+                _deviceManagementServiceMock.Object,
+                _serialPortConnectionServiceMock.Object);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+    }
+
+    /// <summary>
+    /// Holds posted work until <see cref="RunPending"/> runs it with this context current,
+    /// as a UI thread runs queued work on its dispatcher.
+    /// </summary>
+    private sealed class QueuingSynchronizationContext : SynchronizationContext
+    {
+        private readonly Queue<(SendOrPostCallback Callback, object State)> _pending = new();
+
+        public override void Post(SendOrPostCallback d, object state)
+        {
+            lock (_pending)
+            {
+                _pending.Enqueue((d, state));
+            }
+        }
+
+        public void RunPending()
+        {
+            var previous = Current;
+            SetSynchronizationContext(this);
+            try
+            {
+                while (TryTakeNext(out var work))
+                {
+                    work.Callback(work.State);
+                }
+            }
+            finally
+            {
+                SetSynchronizationContext(previous);
+            }
+        }
+
+        private bool TryTakeNext(out (SendOrPostCallback Callback, object State) work)
+        {
+            lock (_pending)
+            {
+                return _pending.TryDequeue(out work);
+            }
+        }
     }
 
     #region Settings Persistence Tests

@@ -65,8 +65,11 @@ public partial class ConfigurationViewModel : ObservableObject, IDisposable
         // Subscribe to culture changes to update localized strings (for dynamic section title)
         Resources.Resources.PropertyChanged += OnResourcesPropertyChanged;
 
-        // Perform an initial port scan
-        Task.Run(async () => await InitializeSerialPorts());
+        // Perform an initial port scan. It starts here rather than on a worker thread, because the
+        // port selector binds to AvailableSerialPorts and a bound collection may only change on the
+        // thread that owns the control. From a worker thread the scan raced the page binding; when
+        // it lost, adding a port threw and the page was left with no ports to choose from.
+        _ = InitializeSerialPorts();
     }
 
     private void OnResourcesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
