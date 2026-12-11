@@ -34,6 +34,12 @@ stages:
       - job: build
         displayName: 'Build and Test'
         steps:
+          # A run's title is its build number and the last commit's message, so a scheduled run looked like a
+          # build of that commit. It exists for the full UI tests; lead with that. Stripping the prefix first
+          # keeps a re-run of this job from adding it twice.
+          - script: echo "##vso[build.updatebuildnumber]Nightly UI Tests ${BUILD_BUILDNUMBER#Nightly UI Tests }"
+            displayName: 'Title the nightly UI test run'
+            condition: eq(variables['Build.Reason'], 'Schedule')
           - checkout: self
             submodules: true
           - template: build.yml
