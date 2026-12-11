@@ -1049,12 +1049,12 @@
     <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
   </data>
   <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
-    <value>OSDP-Bench 无法降低该 FTDI 适配器的延迟计时器，因为 FTDI 的 D2XX 库（ftd2xx.dll）无法加载，因此适配器每个响应时间最多会增加 16 毫秒。安装 FTDI 的 CDM 驱动程序，或在端口设置中将延迟计时器（mssec）设置为 1 &gt; 设备管理器中的高级版。</value>
-    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+    <value>OSDP-Bench 无法降低该 FTDI 适配器的延迟计时器，因为 FTDI 的 D2XX 库（ftd2xx.dll）无法加载，因此适配器每个响应时间最多会增加 16 毫秒。安装 FTDI 的 CDM 驱动程序，或在设备管理器中打开端口属性，点击端口设置选项卡上的高级，并将延迟计时器（毫秒）设置为 1。</value>
+    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names. The rest are Device Manager steps: "Port Settings" is a tab in a COM port's properties, "Advanced" is a button on that tab, and "Latency Timer (msec)" is the setting in the dialog the button opens</comment>
   </data>
   <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
-    <value>OSDP-Bench 无法降低该 FTDI 适配器的延迟计时器，因为 FTDI 的 D2XX 库中没有列出该时间，因此适配器每个响应时间最多会增加 16 毫秒。在端口设置中将延迟计时器（msec）设置为 1 &gt; 设备管理器中的高级版。</value>
-    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+    <value>OSDP-Bench 无法降低该 FTDI 适配器的延迟计时器，因为 FTDI 的 D2XX 库中没有列出该时间，因此适配器每个响应时间最多会增加 16 毫秒。在设备管理器中，打开端口属性，点击端口设置选项卡上的高级，并将延迟计时器（毫秒）设置为 1。</value>
+    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name. The rest are Device Manager steps: "Port Settings" is a tab in a COM port's properties, "Advanced" is a button on that tab, and "Latency Timer (msec)" is the setting in the dialog the button opens</comment>
   </data>
   <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
     <value>OSDP-Bench 只能降低 FTDI 适配器的延迟计时器。响应时间将包括该端口适配器在传递接收信息前所添加的任何延迟。</value>
