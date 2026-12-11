@@ -1032,6 +1032,34 @@
     <value>応答時間にはシリアルアダプターのレイテンシタイマーが含まれ、通常は各方向16msです。ケーブルの測定としてではなく、200msの返信ウィンドウに対する合格か不合格の判断として扱いましょう。</value>
     <comment>Caveat shown beneath the results table</comment>
   </data>
+  <data name="LineQuality_TimingCaveatLoweredByApplication" xml:space="preserve">
+    <value>OSDP-Bench ran the FTDI adapter with a 1 ms latency timer, so response times are within a few milliseconds of the time the reply took on the line.</value>
+    <comment>Caveat shown beneath the results table when the application drove an FTDI adapter directly with its latency timer at 1 ms</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatLoweredInDriverSettings" xml:space="preserve">
+    <value>The adapter's latency timer was set below its default in Device Manager, so response times include up to that many milliseconds of adapter delay.</value>
+    <comment>Caveat shown beneath the results table when the adapter's latency timer was already lowered in its driver settings. "Device Manager" is the Windows tool's name</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotLowered" xml:space="preserve">
+    <value>Response times include up to 16 ms from the FTDI adapter's latency timer, which OSDP-Bench couldn't lower. Treat them as a pass or fail against the 200 ms reply window rather than as a measurement of the cable.</value>
+    <comment>Caveat shown beneath the results table when an FTDI adapter ran at its default latency timer because the application couldn't lower it</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotAdjustable" xml:space="preserve">
+    <value>Response times include any delay this port's adapter adds, which OSDP-Bench can only control on FTDI adapters. Treat them as a pass or fail against the 200 ms reply window rather than as a measurement of the cable.</value>
+    <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
+    <value>OSDP-Bench can't lower this FTDI adapter's latency timer because FTDI's D2XX library (ftd2xx.dll) can't be loaded, so the adapter will add up to 16 ms to each response time. Install FTDI's CDM driver, or set Latency Timer (msec) to 1 under Port Settings &gt; Advanced in Device Manager.</value>
+    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
+    <value>OSDP-Bench can't lower this FTDI adapter's latency timer because FTDI's D2XX library doesn't list it, so the adapter will add up to 16 ms to each response time. Set Latency Timer (msec) to 1 under Port Settings &gt; Advanced in Device Manager.</value>
+    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
+    <value>OSDP-Bench can only lower the latency timer of FTDI adapters. Response times will include any delay this port's adapter adds before it passes on what it receives.</value>
+    <comment>Note shown under the serial port selector when the port isn't on an FTDI adapter</comment>
+  </data>
   <data name="LineQuality_LineDetails" xml:space="preserve">
     <value>路線詳細</value>
     <comment>Heading for the report fields that describe the single line just measured</comment>
