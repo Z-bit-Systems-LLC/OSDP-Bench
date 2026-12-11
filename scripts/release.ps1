@@ -94,6 +94,29 @@ if ($currentBranch -ne "main") {
 Write-Host "Updating main branch..." -ForegroundColor Yellow
 git pull origin main
 
+# Crowdin delivers translations on l10n_main, through a pull request into main. Commits
+# there that main doesn't have are translations this release would ship without.
+git rev-parse --verify --quiet origin/l10n_main *> $null
+if ($LASTEXITCODE -eq 0) {
+    $untranslated = [int](git rev-list --count HEAD..origin/l10n_main)
+    if ($untranslated -gt 0) {
+        Write-Host ""
+        Write-Host "l10n_main has $untranslated commit(s) from Crowdin that main doesn't, so this release would ship without the latest translations." -ForegroundColor Yellow
+        $pullRequest = gh pr list --head l10n_main --state open --json url --jq '.[0].url'
+        if ($pullRequest) { Write-Host "Merge $pullRequest first, then run this again." -ForegroundColor Yellow }
+
+        # -Yes would answer this for itself, which is how a release went out without them
+        if ($Yes) {
+            Write-Host "Error: Stopping, since -Yes can't decide to leave translations out." -ForegroundColor Red
+            exit 1
+        }
+        if (-not (Confirm-Step "Release without them?")) {
+            Write-Host "Release cancelled." -ForegroundColor Yellow
+            exit 0
+        }
+    }
+}
+
 # Get current version from Directory.Build.props
 $propsFile = "Directory.Build.props"
 $propsContent = Get-Content $propsFile -Raw

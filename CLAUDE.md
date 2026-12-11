@@ -99,6 +99,7 @@ $sarif.runs[0].results | Where-Object { $_.level -eq 'warning' } | ForEach-Objec
 - The script automates the tag-based release workflow:
   - Validates working directory state (no uncommitted changes)
   - Ensures you're on the main branch
+  - Checks that main has every Crowdin translation: when `l10n_main` has commits main doesn't, merge its "New Crowdin updates" pull request first (the script shows it). An interactive run can choose to release without them; a `-Yes` run stops
   - Prompts for new version number (semantic versioning)
   - Updates `VersionPrefix` in `Directory.Build.props`
   - Commits the version change
@@ -115,7 +116,7 @@ $sarif.runs[0].results | Where-Object { $_.level -eq 'warning' } | ForEach-Objec
   - Each run starts by listing releases still in draft and offering to publish them, oldest first
 - Unattended releases (e.g. from Claude Code, where prompts can't be answered):
   `pwsh scripts/release.ps1 -Version X.Y.Z -NotesFile <path> -Yes`
-  - `-Yes` answers yes to every prompt, including publishing leftover drafts, and requires `-Version` and `-NotesFile`
+  - `-Yes` answers yes to every prompt, including publishing leftover drafts, and requires `-Version` and `-NotesFile`. The one exception is unmerged Crowdin translations, where it stops instead
 - The Azure DevOps pipeline will automatically:
   - Run build and tests
   - Run code inspection
