@@ -38,9 +38,21 @@ internal class WindowsSerialPortConnectionService : SerialPortOsdpConnection, IS
     }
 
     /// <inheritdoc />
-    /// <remarks>Only FTDI adapters are recognized; any other port is reported as unknown.</remarks>
-    public bool? IsLatencyTimerLowered(string portName) =>
-        FtdiAdapterSettings.FindLatencyTimer(portName) is { } latencyTimer
-            ? latencyTimer < FtdiAdapterSettings.DefaultLatencyTimerMs
-            : null;
+    /// <remarks>
+    /// A port on an FTDI adapter that FTDI's D2XX library can reach gets a connection through that
+    /// library, which runs the adapter with a 1 ms latency timer, so the line quality test measures
+    /// the line rather than the adapter. Any other port gets its COM port.
+    /// </remarks>
+    public IRetunableOsdpConnection GetRetunableConnection(string portName, int baudRate)
+    {
+        var access = FtdiDirectConnection.Assess(portName);
+        return access.CanConnect
+            ? new FtdiDirectConnection(portName, access.SerialNumbers, baudRate)
+            : new WindowsSerialPortConnectionService(portName, baudRate);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Only FTDI adapters are recognized; any other port is reported as not adjustable.</remarks>
+    public AdapterLatencyTimer GetAdapterLatencyTimer(string portName) =>
+        FtdiDirectConnection.Assess(portName).LatencyTimer;
 }

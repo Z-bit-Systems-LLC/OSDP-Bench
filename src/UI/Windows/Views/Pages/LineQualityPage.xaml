@@ -110,6 +110,24 @@
                               Margin="0,4,0,0"
                               Text="{Binding ViewModel.ProfileDetail}"
                               Visibility="{Binding ViewModel.IsControllerMode, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                <!--
+                    What the selected port's adapter will add to every response time, said before the
+                    run because the fix is made on the PC. Shown in both roles: the responder's adapter
+                    delays the reply the far end measures just as the controller's delays its receipt.
+                -->
+                <TextBlock Style="{StaticResource Text.Warning}"
+                           AutomationProperties.AutomationId="LineQuality_LatencyTimerWarning"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0"
+                           Text="{Binding ViewModel.LatencyTimerWarning}"
+                           Visibility="{Binding ViewModel.LatencyTimerWarning, Converter={StaticResource NullToVisibilityConverter}}" />
+                <ui:TextBlock Style="{StaticResource Text.Caption}"
+                              AutomationProperties.AutomationId="LineQuality_LatencyTimerNote"
+                              TextWrapping="Wrap"
+                              Margin="0,8,0,0"
+                              Text="{Binding ViewModel.LatencyTimerNote}"
+                              Visibility="{Binding ViewModel.LatencyTimerNote, Converter={StaticResource NullToVisibilityConverter}}" />
             </StackPanel>
         </ui:Card>
 
@@ -418,7 +436,7 @@
                 <ui:TextBlock Style="{StaticResource Text.Caption}"
                               Margin="0,8,0,0"
                               TextWrapping="Wrap"
-                              Text="{localization:Localize LineQuality_TimingCaveat}" />
+                              Text="{Binding ViewModel.TimingCaveat}" />
             </StackPanel>
         </ui:Card>
 

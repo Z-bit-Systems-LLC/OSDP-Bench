@@ -721,12 +721,17 @@ namespace OSDPBench.Core.Tests.ViewModels
             });
         }
 
-        [TestCase(true, "Yes")]
-        [TestCase(false, "No")]
-        public async Task SaveReport_RecordsWhetherTheAdapterLatencyTimerWasLowered(bool lowered, string expected)
+        [TestCase(AdapterLatencyTimer.LoweredByApplication, "Yes")]
+        [TestCase(AdapterLatencyTimer.LoweredInDriverSettings, "Yes")]
+        [TestCase(AdapterLatencyTimer.DriverLibraryUnavailable, "No")]
+        [TestCase(AdapterLatencyTimer.AdapterNotReachable, "No")]
+        [TestCase(AdapterLatencyTimer.NotAdjustable, "No")]
+        [TestCase(AdapterLatencyTimer.Unknown, "")]
+        public async Task SaveReport_RecordsWhetherTheAdapterLatencyTimerWasLowered(AdapterLatencyTimer latencyTimer,
+            string expected)
         {
-            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered("COM3"))
-                .Returns(lowered);
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(latencyTimer);
             var (viewModel, saved) = await CreateViewModelWithResults();
 
             await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
@@ -736,32 +741,145 @@ namespace OSDPBench.Core.Tests.ViewModels
         }
 
         [Test]
-        public async Task SaveReport_LeavesTheAdapterLatencyTimerBlankWhenThePlatformCannotTell()
-        {
-            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered(It.IsAny<string>()))
-                .Returns((bool?)null);
-            var (viewModel, saved) = await CreateViewModelWithResults();
-
-            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
-
-            Assert.That(System.Text.Encoding.UTF8.GetString(saved.Single().Data),
-                Does.Contain("| Adapter Latency Timer Adjusted |  |"));
-        }
-
-        [Test]
         public async Task SaveReport_RecordsTheLatencyTimerTheRunWasMadeWith()
         {
-            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered("COM3"))
-                .Returns(true);
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(AdapterLatencyTimer.LoweredByApplication);
             var (viewModel, saved) = await CreateViewModelWithResults();
 
-            // Put back to the default after the run, which cannot change the times already measured.
-            _serialPortConnectionServiceMock.Setup(service => service.IsLatencyTimerLowered("COM3"))
-                .Returns(false);
+            // The library went missing after the run, which cannot change the times already measured.
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(AdapterLatencyTimer.DriverLibraryUnavailable);
             await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
 
             Assert.That(System.Text.Encoding.UTF8.GetString(saved.Single().Data),
                 Does.Contain("| Adapter Latency Timer Adjusted | Yes |"));
+        }
+
+        [TestCase(AdapterLatencyTimer.LoweredByApplication, "LineQuality_TimingCaveatLoweredByApplication")]
+        [TestCase(AdapterLatencyTimer.LoweredInDriverSettings, "LineQuality_TimingCaveatLoweredInDriverSettings")]
+        [TestCase(AdapterLatencyTimer.DriverLibraryUnavailable, "LineQuality_TimingCaveatNotLowered")]
+        [TestCase(AdapterLatencyTimer.AdapterNotReachable, "LineQuality_TimingCaveatNotLowered")]
+        [TestCase(AdapterLatencyTimer.NotAdjustable, "LineQuality_TimingCaveatNotAdjustable")]
+        [TestCase(AdapterLatencyTimer.Unknown, "LineQuality_TimingCaveat")]
+        public async Task TimingCaveat_DescribesWhatTheRunCouldDoAboutTheLatencyTimer(
+            AdapterLatencyTimer latencyTimer, string expectedResource)
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(latencyTimer);
+
+            var (viewModel, _) = await CreateViewModelWithResults();
+
+            Assert.That(viewModel.TimingCaveat, Is.EqualTo(Resources.Resources.GetString(expectedResource)));
+        }
+
+        [TestCase(AdapterLatencyTimer.DriverLibraryUnavailable, "LineQuality_LatencyTimerLibraryUnavailable")]
+        [TestCase(AdapterLatencyTimer.AdapterNotReachable, "LineQuality_LatencyTimerAdapterNotReachable")]
+        public async Task LatencyTimerWarning_SaysWhyTheSelectedFtdiAdapterCannotBeLowered(
+            AdapterLatencyTimer latencyTimer, string expectedResource)
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(latencyTimer);
+
+            var viewModel = await CreateViewModel();
+
+            Assert.That(await WaitFor(() => viewModel.LatencyTimerWarning != null), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(viewModel.LatencyTimerWarning,
+                    Is.EqualTo(Resources.Resources.GetString(expectedResource)));
+                Assert.That(viewModel.LatencyTimerNote, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task LatencyTimerNote_SaysOnlyFtdiAdaptersCanBeLowered()
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(AdapterLatencyTimer.NotAdjustable);
+
+            var viewModel = await CreateViewModel();
+
+            Assert.That(await WaitFor(() => viewModel.LatencyTimerNote != null), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(viewModel.LatencyTimerNote,
+                    Is.EqualTo(Resources.Resources.GetString("LineQuality_LatencyTimerNotAdjustable")));
+                Assert.That(viewModel.LatencyTimerWarning, Is.Null);
+            });
+        }
+
+        [TestCase(AdapterLatencyTimer.LoweredByApplication)]
+        [TestCase(AdapterLatencyTimer.LoweredInDriverSettings)]
+        [TestCase(AdapterLatencyTimer.Unknown)]
+        public async Task LatencyTimerWarning_IsNotShownWhenThereIsNothingToWarnAbout(AdapterLatencyTimer latencyTimer)
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(latencyTimer);
+
+            var viewModel = await CreateViewModel();
+
+            Assert.That(await WaitFor(() => viewModel.SelectedPortLatencyTimer == latencyTimer), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(viewModel.LatencyTimerWarning, Is.Null);
+                Assert.That(viewModel.LatencyTimerNote, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task LatencyTimerWarning_FollowsTheSelectedPort()
+        {
+            var ftdiWithoutLibrary = new AvailableSerialPort("COM3", "COM3", "COM3");
+            var reachableFtdi = new AvailableSerialPort("COM4", "COM4", "COM4");
+            _serialPortConnectionServiceMock.Setup(service => service.FindAvailableSerialPorts())
+                .ReturnsAsync([ftdiWithoutLibrary, reachableFtdi]);
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Returns(AdapterLatencyTimer.DriverLibraryUnavailable);
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM4"))
+                .Returns(AdapterLatencyTimer.LoweredByApplication);
+            var viewModel = await CreateViewModel();
+            Assert.That(await WaitFor(() => viewModel.LatencyTimerWarning != null), Is.True);
+
+            viewModel.SelectedSerialPort = reachableFtdi;
+
+            Assert.That(await WaitFor(() => viewModel.LatencyTimerWarning == null), Is.True);
+        }
+
+        [Test]
+        public async Task GetAdapterLatencyTimer_FailingLeavesThePortUsable()
+        {
+            _serialPortConnectionServiceMock.Setup(service => service.GetAdapterLatencyTimer("COM3"))
+                .Throws(new InvalidOperationException("registry unavailable"));
+            var (viewModel, saved) = await CreateViewModelWithResults();
+
+            await viewModel.SaveReportCommand.ExecuteAsync(LineQualityReportFormat.Markdown);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(viewModel.HasResults, Is.True);
+                Assert.That(viewModel.TimingCaveat,
+                    Is.EqualTo(Resources.Resources.GetString("LineQuality_TimingCaveat")));
+                Assert.That(System.Text.Encoding.UTF8.GetString(saved.Single().Data),
+                    Does.Contain("| Adapter Latency Timer Adjusted |  |"));
+            });
+        }
+
+        /// <summary>
+        /// Waits for something the view model works out off the test's thread, such as what the
+        /// selected port's adapter can do, to come true.
+        /// </summary>
+        /// <returns>True when it came true within five seconds.</returns>
+        private static async Task<bool> WaitFor(Func<bool> condition)
+        {
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+            while (!condition())
+            {
+                if (DateTime.UtcNow >= deadline) return false;
+                await Task.Delay(10);
+            }
+
+            return true;
         }
 
         [Test]

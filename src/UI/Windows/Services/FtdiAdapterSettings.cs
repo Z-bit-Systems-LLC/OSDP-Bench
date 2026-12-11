@@ -26,14 +26,14 @@ internal static class FtdiAdapterSettings
     private const string DeviceParametersKey = @"SYSTEM\CurrentControlSet\Enum\{0}\Device Parameters";
 
     /// <summary>
-    /// Gets the latency timer of the FTDI adapter on a port.
+    /// Finds the FTDI adapter on a port.
     /// </summary>
     /// <param name="portName">The name of the serial port, such as COM3.</param>
     /// <returns>
-    /// The timer in milliseconds, or null when the port is not on an FTDI adapter that is plugged
-    /// in, or its settings cannot be read.
+    /// The adapter, or null when the port is not on an FTDI adapter that is plugged in, or its
+    /// settings cannot be read.
     /// </returns>
-    public static int? FindLatencyTimer(string portName)
+    public static FtdiAdapter? FindAdapter(string portName)
     {
         try
         {
@@ -55,15 +55,62 @@ internal static class FtdiAdapterSettings
                     continue;
                 }
 
-                return parameters.GetValue("LatencyTimer") is int latencyTimer ? latencyTimer : null;
+                return new FtdiAdapter(instanceId,
+                    parameters.GetValue("LatencyTimer") is int latencyTimer ? latencyTimer : null);
             }
         }
         catch (Exception exception) when (exception is SecurityException or UnauthorizedAccessException
                                               or IOException)
         {
-            // A key that cannot be read leaves the setting unknown, which the report shows as a blank.
+            // A key that cannot be read leaves the adapter unknown, which the page and the report
+            // treat like any other adapter the application can't identify.
         }
 
         return null;
+    }
+}
+
+/// <summary>
+/// An FTDI adapter the virtual COM port driver is running.
+/// </summary>
+/// <param name="InstanceId">
+/// The device instance ID, such as <c>FTDIBUS\VID_0403+PID_6001+A1B2C3D4A\0000</c>.
+/// </param>
+/// <param name="LatencyTimerMs">
+/// The latency timer the driver applies when the port opens, or null when none is set.
+/// </param>
+internal sealed record FtdiAdapter(string InstanceId, int? LatencyTimerMs)
+{
+    /// <summary>
+    /// Gets whether the driver settings have the latency timer below the adapter's default.
+    /// </summary>
+    public bool IsLatencyTimerLowered => LatencyTimerMs < FtdiAdapterSettings.DefaultLatencyTimerMs;
+
+    /// <summary>
+    /// Gets the serial numbers D2XX may list the adapter under, most likely first, or none when the
+    /// adapter has no serial number.
+    /// </summary>
+    /// <remarks>
+    /// The instance ID carries the adapter's serial number with a letter for the channel after it.
+    /// D2XX lists an adapter with several channels with that letter, one entry per channel, and an
+    /// adapter with one channel without it. An adapter whose EEPROM has no serial number gets an
+    /// instance ID made from where it is plugged in instead, which D2XX has no name for.
+    /// </remarks>
+    public IReadOnlyList<string> SerialNumberCandidates
+    {
+        get
+        {
+            // FTDIBUS\VID_0403+PID_6001+A1B2C3D4A\0000
+            string[] path = InstanceId.Split('\\');
+            if (path.Length < 2) return [];
+
+            string[] parts = path[1].Split('+', 3);
+            if (parts.Length < 3) return [];
+
+            string serialNumber = parts[2];
+            if (serialNumber.Length < 2 || serialNumber.Contains('&')) return [];
+
+            return [serialNumber[..^1], serialNumber];
+        }
     }
 }

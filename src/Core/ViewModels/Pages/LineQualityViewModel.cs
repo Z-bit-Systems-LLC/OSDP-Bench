@@ -34,14 +34,13 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
     private bool _isDisposed;
 
     /// <summary>
-    /// Whether the adapter's latency timer was lowered when the last run started, or null when
-    /// the platform cannot tell.
+    /// What the last run could do about the adapter's latency timer.
     /// </summary>
     /// <remarks>
-    /// Read when the run starts rather than when the report is saved, because the driver applies
-    /// the timer as the port opens: a change made afterwards did not shape these response times.
+    /// Read when the run starts rather than when the report is saved, because the timer is applied
+    /// as the port opens: a change made afterwards did not shape these response times.
     /// </remarks>
-    private bool? _latencyTimerLowered;
+    private AdapterLatencyTimer _runLatencyTimer;
 
     /// <summary>
     /// Where the last report was saved, handed back to the save dialog so a job's reports land in
@@ -165,8 +164,82 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedSerialPortChanged(AvailableSerialPort? value)
     {
-        _ = value;
         NotifyCommandsChanged();
+        _ = RefreshSelectedPortLatencyTimer(value?.Name);
+    }
+
+    /// <summary>
+    /// Gets what a run on the selected port can do about its adapter's latency timer.
+    /// </summary>
+    [ObservableProperty] private AdapterLatencyTimer _selectedPortLatencyTimer;
+
+    partial void OnSelectedPortLatencyTimerChanged(AdapterLatencyTimer value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(LatencyTimerWarning));
+        OnPropertyChanged(nameof(LatencyTimerNote));
+    }
+
+    /// <summary>
+    /// Gets a warning that the adapter on the selected port is an FTDI adapter whose latency
+    /// timer the application can't lower, and what to do about it, or null when there is none.
+    /// </summary>
+    /// <remarks>
+    /// Shown before the run rather than with its results, because the fix is made on the PC and
+    /// an Extended run takes long enough that finding out afterwards costs the technician the run.
+    /// </remarks>
+    public string? LatencyTimerWarning => SelectedPortLatencyTimer switch
+    {
+        AdapterLatencyTimer.DriverLibraryUnavailable =>
+            Resources.Resources.GetString("LineQuality_LatencyTimerLibraryUnavailable"),
+        AdapterLatencyTimer.AdapterNotReachable =>
+            Resources.Resources.GetString("LineQuality_LatencyTimerAdapterNotReachable"),
+        _ => null
+    };
+
+    /// <summary>
+    /// Gets a note that the adapter on the selected port isn't one whose latency timer the
+    /// application can lower, or null when it is or the platform can't tell.
+    /// </summary>
+    /// <remarks>
+    /// A note rather than a warning: nothing on the PC changes it, and the port may well be on an
+    /// adapter that adds no delay worth mentioning.
+    /// </remarks>
+    public string? LatencyTimerNote => SelectedPortLatencyTimer == AdapterLatencyTimer.NotAdjustable
+        ? Resources.Resources.GetString("LineQuality_LatencyTimerNotAdjustable")
+        : null;
+
+    /// <summary>
+    /// Finds out what a run on a newly selected port can do about its adapter's latency timer.
+    /// </summary>
+    /// <remarks>
+    /// Run off the calling thread because finding an adapter can mean asking its vendor's
+    /// library, which can take long enough to be felt in a selection change.
+    /// </remarks>
+    private async Task RefreshSelectedPortLatencyTimer(string? portName)
+    {
+        var latencyTimer = portName == null
+            ? AdapterLatencyTimer.Unknown
+            : await FindAdapterLatencyTimer(portName);
+
+        await OnCreatingThread(() =>
+        {
+            // A check that finishes after the selection has moved on describes the wrong port.
+            if (SelectedSerialPort?.Name == portName) SelectedPortLatencyTimer = latencyTimer;
+        });
+    }
+
+    private async Task<AdapterLatencyTimer> FindAdapterLatencyTimer(string portName)
+    {
+        try
+        {
+            return await Task.Run(() => _serialPortConnectionService.GetAdapterLatencyTimer(portName));
+        }
+        catch (Exception)
+        {
+            // Not knowing about the timer is no reason to refuse the port; the page says so instead.
+            return AdapterLatencyTimer.Unknown;
+        }
     }
 
     partial void OnSelectedProfileChanged(LineQualityProfileOption value)
@@ -293,6 +366,20 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
     public string TestDurationText => TestDuration.ToString(@"hh\:mm\:ss");
 
     /// <summary>
+    /// Gets what the response times of the last run include besides the line, which depends on
+    /// what the run could do about the adapter's latency timer.
+    /// </summary>
+    public string TimingCaveat => Resources.Resources.GetString(_runLatencyTimer switch
+    {
+        AdapterLatencyTimer.LoweredByApplication => "LineQuality_TimingCaveatLoweredByApplication",
+        AdapterLatencyTimer.LoweredInDriverSettings => "LineQuality_TimingCaveatLoweredInDriverSettings",
+        AdapterLatencyTimer.DriverLibraryUnavailable or AdapterLatencyTimer.AdapterNotReachable =>
+            "LineQuality_TimingCaveatNotLowered",
+        AdapterLatencyTimer.NotAdjustable => "LineQuality_TimingCaveatNotAdjustable",
+        _ => "LineQuality_TimingCaveat"
+    });
+
+    /// <summary>
     /// Gets a value indicating whether a test can start: a port is selected, at least one baud
     /// rate is included, and nothing else is using the port.
     /// </summary>
@@ -320,8 +407,14 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
             Progress = new Progress<LineQualityProgress>(OnTestProgress)
         };
 
+        // Checked again now the port is free, rather than taken from the selection: the adapter may
+        // have been replugged since, and a port another connection had open can't be identified.
+        var latencyTimer = await FindAdapterLatencyTimer(portName);
+
         ClearResults();
-        _latencyTimerLowered = _serialPortConnectionService.IsLatencyTimerLowered(portName);
+        _runLatencyTimer = latencyTimer;
+        SelectedPortLatencyTimer = latencyTimer;
+        OnPropertyChanged(nameof(TimingCaveat));
         ProgressPercent = 0;
         ProgressMessage = Resources.Resources.GetString("LineQuality_Starting");
         IsTestRunning = true;
@@ -652,7 +745,12 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
         TesterName = NullIfBlank(TesterName),
         InstallationLocation = NullIfBlank(InstallationLocation),
         CableDescription = NullIfBlank(CableDescription),
-        AdapterLatencyTimerAdjusted = _latencyTimerLowered,
+        AdapterLatencyTimerAdjusted = _runLatencyTimer switch
+        {
+            AdapterLatencyTimer.LoweredByApplication or AdapterLatencyTimer.LoweredInDriverSettings => true,
+            AdapterLatencyTimer.Unknown => null,
+            _ => false
+        },
         Notes = NullIfBlank(Notes)
     };
 
