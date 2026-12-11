@@ -1049,12 +1049,12 @@
     <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
   </data>
   <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
-    <value>OSDP-Bench ne peut pas réduire le minuteur de latence de cet adaptateur FTDI car la bibliothèque D2XX (ftd2xx.dll) de FTDI ne peut pas être chargée, donc l’adaptateur ajoutera jusqu’à 16 ms à chaque temps de réponse. Installez le pilote CDM de FTDI, ou réglez le Latency Timer (msec) sur 1 dans Paramètres du port &gt; Avancé dans le Gestionnaire de périphériques.</value>
-    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+    <value>OSDP-Bench can't lower this FTDI adapter's latency timer because FTDI's D2XX library (ftd2xx.dll) can't be loaded, so the adapter will add up to 16 ms to each response time. Install FTDI's CDM driver, or in Device Manager open the port's properties, click Advanced on the Port Settings tab, and set Latency Timer (msec) to 1.</value>
+    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names. The rest are Device Manager steps: "Port Settings" is a tab in a COM port's properties, "Advanced" is a button on that tab, and "Latency Timer (msec)" is the setting in the dialog the button opens</comment>
   </data>
   <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
-    <value>OSDP-Bench ne peut pas réduire le minuteur de latence de cet adaptateur FTDI car la bibliothèque D2XX de FTDI ne l’indique pas, donc l’adaptateur ajoutera jusqu’à 16 ms à chaque temps de réponse. Réglez la minuterie de latence (msec) à 1 sous Paramètres du port &gt; Avancé dans le Gestionnaire de périphériques.</value>
-    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+    <value>OSDP-Bench can't lower this FTDI adapter's latency timer because FTDI's D2XX library doesn't list it, so the adapter will add up to 16 ms to each response time. In Device Manager, open the port's properties, click Advanced on the Port Settings tab, and set Latency Timer (msec) to 1.</value>
+    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name. The rest are Device Manager steps: "Port Settings" is a tab in a COM port's properties, "Advanced" is a button on that tab, and "Latency Timer (msec)" is the setting in the dialog the button opens</comment>
   </data>
   <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
     <value>OSDP-Bench ne peut réduire que le minuteur de latence des adaptateurs FTDI. Les temps de réponse incluront tout délai supplémentaire ajouté par l’adaptateur de ce port avant qu’il ne transmette ce qu’il reçoit.</value>
