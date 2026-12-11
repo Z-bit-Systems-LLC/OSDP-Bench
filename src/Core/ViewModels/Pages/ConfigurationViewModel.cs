@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OSDP.Net.PanelCommands.DeviceDiscover;
 using System.Collections.ObjectModel;
@@ -597,7 +597,10 @@ public partial class ConfigurationViewModel : ObservableObject, IDisposable
         await PersistConnectionSettings();
 
         byte[]? securityKey = await GetSecurityKey();
-        if (securityKey == null && !UseDefaultKey) return;
+
+        // Only a secure channel with a custom key needs one; without secure channel the
+        // Use Default Key setting is ignored and the connection is made in the clear
+        if (securityKey == null && UseSecureChannel && !UseDefaultKey) return;
 
         await EstablishConnection(serialPortName, securityKey);
     }

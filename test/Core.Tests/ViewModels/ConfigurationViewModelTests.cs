@@ -405,7 +405,31 @@ public class ConfigurationViewModelTests
         Assert.That(_viewModel.ConnectedAddress, Is.EqualTo(TestAddress));
         Assert.That(_viewModel.ConnectedBaudRate, Is.EqualTo(TestBaudRate));
     }
-    
+
+    [Test]
+    public async Task ConfigurationViewModel_ExecuteConnectDeviceCommand_SecureChannelOffWithDefaultKeyUnchecked()
+    {
+        // Arrange - secure channel on, default key unchecked, then secure channel off
+        await _viewModel.InitializationComplete;
+        SetupConnectionServiceWithPort(TestPortName, TestBaudRate);
+        SelectTestSerialPortAndBaudRate();
+        _viewModel.SelectedAddress = TestAddress;
+        _viewModel.UseSecureChannel = true;
+        _viewModel.UseDefaultKey = false;
+        _viewModel.UseSecureChannel = false;
+
+        // Act
+        await _viewModel.ConnectDeviceCommand.ExecuteAsync(null);
+
+        // Assert - connects in the clear without asking for a key
+        _deviceManagementServiceMock.Verify(
+            x => x.Connect(_serialPortConnectionServiceMock.Object, TestAddress, false, false, null),
+            Times.Once);
+        _dialogServiceMock.Verify(
+            x => x.ShowMessageDialog(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageIcon>()),
+            Times.Never);
+    }
+
     [Test]
     public async Task ConfigurationViewModel_ExecuteConnectDeviceCommand_NoSerialPortSelected()
     {
