@@ -1077,11 +1077,11 @@
     <comment>Confirmation after saving; {0} is the file name</comment>
   </data>
   <data name="LineQuality_ReportFormat_Pdf" xml:space="preserve">
-    <value>PDF (.pdf)</value>
+    <value>PDF（.pdf）</value>
     <comment>Save Report menu item that saves the report as a PDF document; a file format name, usually left untranslated</comment>
   </data>
   <data name="LineQuality_ReportFormat_Markdown" xml:space="preserve">
-    <value>Markdown (.md)</value>
+    <value>Markdown （.md）</value>
     <comment>Save Report menu item that saves the report as a Markdown text file; a file format name, usually left untranslated</comment>
   </data>
   <data name="LineQuality_ResponderIntroduction" xml:space="preserve">
