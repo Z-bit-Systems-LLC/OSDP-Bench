@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.Windows.Threading;
 using OSDPBench.Core.ViewModels.Windows;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace OSDPBench.Windows.Views.Windows;
 
@@ -19,7 +20,8 @@ public partial class CaptureAnalysisWindow
         ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         DataContext = this;
 
-        SystemThemeWatcher.Watch(this);
+        // None matches this window's backdrop; the default, Mica, turns it black on resume from sleep.
+        SystemThemeWatcher.Watch(this, WindowBackdropType.None);
         InitializeComponent();
 
         ViewModel.Exchanges.CollectionChanged += OnExchangesChanged;

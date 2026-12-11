@@ -32,7 +32,10 @@ public partial class MainWindow : INavigationWindow
 
         // Register for system theme changes after the window is fully loaded to ensure
         // the window handle is available. See: https://github.com/lepoco/wpfui/issues/1193
-        SystemThemeWatcher.Watch(this);
+        // Pass None to match this window's backdrop: the watcher defaults to Mica, and on the
+        // WM_THEMECHANGED that Windows sends after sleep it would clear the window background
+        // for a backdrop this window has no glass frame to draw, leaving it black.
+        SystemThemeWatcher.Watch(this, WindowBackdropType.None);
 
         InitializeComponent();
 
