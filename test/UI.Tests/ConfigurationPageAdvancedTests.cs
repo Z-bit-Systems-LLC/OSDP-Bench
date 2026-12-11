@@ -627,26 +627,58 @@ public class ConfigurationPageAdvancedTests : UiTestBase
     }
 
     /// <summary>
+    /// How many times <see cref="PasteInto"/> pastes before accepting an empty result.
+    /// </summary>
+    private const int PasteAttempts = 3;
+
+    /// <summary>
+    /// How long programs that watch the clipboard are given to finish reading it after it changes.
+    /// </summary>
+    /// <remarks>
+    /// Clipboard history, Phone Link, Explorer and other watchers open the clipboard in the few
+    /// hundred milliseconds after it changes. On one development PC the last of them let go about
+    /// 360 ms after the change.
+    /// </remarks>
+    private static readonly TimeSpan ClipboardSettleTime = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
     /// Pastes text into the named text box through the real paste pipeline, so the
     /// DataObject.Pasting handler on the page runs, and returns the resulting text box content.
     /// </summary>
+    /// <remarks>
+    /// A paste reads the clipboard several times, and a read made while a clipboard watcher has it
+    /// open comes back empty: the page's handler then cancels the paste, or the text box has nothing
+    /// to insert. That race only ever loses the whole paste, so a paste that comes out empty is
+    /// tried again once the watchers have had time to finish. A paste meant to come out empty
+    /// spends the retries and still comes out empty.
+    /// </remarks>
     private string PasteInto(string automationId, string clipboardText)
     {
-        return InvokeOnUI(() =>
+        InvokeOnUI(() => SetClipboardText(clipboardText));
+
+        for (var attempt = 1; ; attempt++)
         {
-            var textBox = FindWpfElement<Wpf.Ui.Controls.TextBox>(automationId);
-            Assert.That(textBox, Is.Not.Null, $"{automationId} should exist.");
-            Assert.That(textBox!.IsEnabled, Is.True, $"{automationId} should be enabled to accept a paste.");
+            var pasted = InvokeOnUI(() =>
+            {
+                var textBox = FindWpfElement<Wpf.Ui.Controls.TextBox>(automationId);
+                Assert.That(textBox, Is.Not.Null, $"{automationId} should exist.");
+                Assert.That(textBox!.IsEnabled, Is.True, $"{automationId} should be enabled to accept a paste.");
 
-            textBox.Clear();
-            SetClipboardText(clipboardText);
+                textBox.Clear();
 
-            // Target the text box directly rather than relying on keyboard focus, which is not
-            // reliably available to a test window
-            ApplicationCommands.Paste.Execute(null, textBox);
+                // Target the text box directly rather than relying on keyboard focus, which is not
+                // reliably available to a test window
+                ApplicationCommands.Paste.Execute(null, textBox);
 
-            return textBox.Text;
-        });
+                return textBox.Text;
+            });
+
+            if (pasted.Length > 0 || attempt == PasteAttempts) return pasted;
+
+            TestContext.Out.WriteLine(
+                $"Paste attempt {attempt} came out empty; trying again in case another program had the clipboard open.");
+            Thread.Sleep(ClipboardSettleTime);
+        }
     }
 
     /// <summary>
