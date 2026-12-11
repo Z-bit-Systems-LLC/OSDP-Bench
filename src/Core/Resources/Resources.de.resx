@@ -1049,11 +1049,11 @@
     <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
   </data>
   <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
-    <value>OSDP-Bench can't lower this FTDI adapter's latency timer because FTDI's D2XX library (ftd2xx.dll) can't be loaded, so the adapter will add up to 16 ms to each response time. Install FTDI's CDM driver, or in Device Manager open the port's properties, click Advanced on the Port Settings tab, and set Latency Timer (msec) to 1.</value>
+    <value>OSDP-Bench kann den Latenztimer dieses FTDI-Adapters nicht senken, da die D2XX-Bibliothek (ftd2xx.dll) von FTDI nicht geladen werden kann, sodass der Adapter bis zu 16 ms pro Antwortzeit hinzufügt. Installieren Sie den CDM-Treiber von FTDI oder öffnen Sie im Geräte-Manager die Eigenschaften des Ports, klicken Sie auf "Erweitert" im Tab Porteinstellungen und stellen Sie den Latenztimer (msec) auf 1.</value>
     <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names. The rest are Device Manager steps: "Port Settings" is a tab in a COM port's properties, "Advanced" is a button on that tab, and "Latency Timer (msec)" is the setting in the dialog the button opens</comment>
   </data>
   <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
-    <value>OSDP-Bench can't lower this FTDI adapter's latency timer because FTDI's D2XX library doesn't list it, so the adapter will add up to 16 ms to each response time. In Device Manager, open the port's properties, click Advanced on the Port Settings tab, and set Latency Timer (msec) to 1.</value>
+    <value>OSDP-Bench kann den Latenztimer dieses FTDI-Adapters nicht senken, da die D2XX-Bibliothek von FTDI ihn nicht auflistet, sodass der Adapter bis zu 16 ms zu jeder Antwortzeit addiert. Öffnen Sie im Geräte-Manager die Eigenschaften des Ports, klicken Sie auf Erweitert im Tab Porteinstellungen und stellen Sie den Latenztimer (msec) auf 1.</value>
     <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name. The rest are Device Manager steps: "Port Settings" is a tab in a COM port's properties, "Advanced" is a button on that tab, and "Latency Timer (msec)" is the setting in the dialog the button opens</comment>
   </data>
   <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
