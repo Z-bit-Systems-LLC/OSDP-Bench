@@ -80,7 +80,7 @@ namespace OSDPBench.Core.Tests.ViewModels
         }
 
         [Test]
-        public async Task Constructor_OffersEveryProfileAndTheSixOsdpBaudRates()
+        public async Task Constructor_OffersEveryProfileAndSelectsOnlyTheSixOsdpBaudRates()
         {
             var viewModel = await CreateViewModel();
 
@@ -90,8 +90,9 @@ namespace OSDPBench.Core.Tests.ViewModels
                     Is.EquivalentTo(Enum.GetValues<TestProfile>()));
                 Assert.That(viewModel.SelectedProfile.Profile, Is.EqualTo(TestProfile.Screening));
                 Assert.That(viewModel.BaudRateOptions.Select(option => option.BaudRate),
-                    Is.EqualTo(new[] { 9600, 19200, 38400, 57600, 115200, 230400 }));
-                Assert.That(viewModel.BaudRateOptions.All(option => option.IsSelected), Is.True);
+                    Is.EqualTo(new[] { 9600, 19200, 38400, 57600, 115200, 230400, 460800 }));
+                Assert.That(viewModel.BaudRateOptions.Where(option => option.IsSelected)
+                    .Select(option => option.BaudRate), Is.EqualTo(LineQualityProtocol.DefaultBaudRates));
                 Assert.That(viewModel.Address, Is.EqualTo(LineQualityProtocol.TestAddress));
                 Assert.That(viewModel.IsControllerMode, Is.True);
             });
@@ -145,6 +146,7 @@ namespace OSDPBench.Core.Tests.ViewModels
 
             Assert.Multiple(() =>
             {
+                // 460800 included: it starts left out, but "all" means every rate offered.
                 Assert.That(viewModel.BaudRateOptions.All(option => option.IsSelected), Is.True);
                 Assert.That(viewModel.HasNoBaudRateSelected, Is.False);
                 Assert.That(viewModel.CanStartTest, Is.True);
@@ -467,7 +469,7 @@ namespace OSDPBench.Core.Tests.ViewModels
         }
 
         [Test]
-        public async Task Constructor_KeepsEveryBaudRateWhenTheSavedSetNamesNoneThatIsOffered()
+        public async Task Constructor_KeepsTheDefaultBaudRatesWhenTheSavedSetNamesNoneThatIsOffered()
         {
             // A rate the library no longer offers, which on its own would leave every box cleared
             // and a Start button that could never enable.
@@ -475,8 +477,40 @@ namespace OSDPBench.Core.Tests.ViewModels
 
             Assert.Multiple(() =>
             {
-                Assert.That(viewModel.BaudRateOptions.All(option => option.IsSelected), Is.True);
+                Assert.That(viewModel.BaudRateOptions.Where(option => option.IsSelected)
+                    .Select(option => option.BaudRate), Is.EqualTo(LineQualityProtocol.DefaultBaudRates));
                 Assert.That(viewModel.CanStartTest, Is.True);
+            });
+        }
+
+        [Test]
+        public async Task Constructor_RestoresA460800SelectionFromTheLastSession()
+        {
+            var viewModel = await CreateViewModel(new LineQualityUserSettings { BaudRates = [230400, 460800] });
+
+            Assert.That(viewModel.BaudRateOptions.Where(option => option.IsSelected)
+                .Select(option => option.BaudRate), Is.EqualTo(new[] { 230400, 460800 }));
+        }
+
+        [Test]
+        public async Task StartTest_Sweeps460800OnlyOnceItIsPicked()
+        {
+            var viewModel = await CreateViewModel();
+            var sweeps = new List<IReadOnlyList<int>>();
+            _lineQualityServiceMock
+                .Setup(service => service.RunTestAsync(It.IsAny<string>(), It.IsAny<LineQualityOptions>(),
+                    It.IsAny<CancellationToken>()))
+                .Callback<string, LineQualityOptions, CancellationToken>((_, options, _) => sweeps.Add(options.BaudRates))
+                .ReturnsAsync(() => throw new OperationCanceledException());
+
+            await viewModel.StartTestCommand.ExecuteAsync(null);
+            viewModel.BaudRateOptions.Single(option => option.BaudRate == 460800).IsSelected = true;
+            await viewModel.StartTestCommand.ExecuteAsync(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(sweeps[0], Is.EqualTo(LineQualityProtocol.DefaultBaudRates));
+                Assert.That(sweeps[1], Is.EqualTo(LineQualityProtocol.DefaultBaudRates.Append(460800)));
             });
         }
 

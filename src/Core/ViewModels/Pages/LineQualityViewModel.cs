@@ -121,8 +121,16 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
         new(TestProfile.Screening);
 
     /// <summary>Gets the baud rates offered for the sweep, and which are included.</summary>
+    /// <remarks>
+    /// The six rates OSDP names start included. 460800 is offered after them but starts left out:
+    /// OSDP doesn't name it, so a device or adapter is less likely to carry it, and it runs only
+    /// when the technician picks it. Select all includes it like any other offered rate.
+    /// </remarks>
     [ObservableProperty] private ObservableCollection<LineQualityBaudRateOption> _baudRateOptions =
-        new(LineQualityProtocol.DefaultBaudRates.Select(rate => new LineQualityBaudRateOption(rate)));
+        new(LineQualityProtocol.DefaultBaudRates
+            .Select(rate => new LineQualityBaudRateOption(rate))
+            .Append(new LineQualityBaudRateOption(
+                LineQualityProtocol.ToBaudRate(LineQualityBaudRate.Baud460800), isSelected: false)));
 
     /// <summary>Gets or sets the responder address the test talks to.</summary>
     [ObservableProperty] private byte _address = LineQualityProtocol.TestAddress;
@@ -215,7 +223,7 @@ public partial class LineQualityViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Leaves every offered rate out of the sweep, so a single rate can be picked from empty
-    /// rather than by clearing the five that are not wanted.
+    /// rather than by clearing all the others.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanClearBaudRates))]
     private void ClearBaudRates() => SetAllBaudRates(false);

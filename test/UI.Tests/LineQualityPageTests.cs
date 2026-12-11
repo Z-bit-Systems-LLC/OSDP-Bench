@@ -117,8 +117,10 @@ public class LineQualityPageTests : UiTestBase
                     TimeSpan.FromSeconds(2)),
                 Is.EqualTo("dropped"), "The tag's remove button should drop that rate.");
 
+            // Select all included every offered rate, so all but the removed one should remain.
             Assert.That(InvokeOnUI(() => viewModel.BaudRateOptions.Count(option => option.IsSelected)),
-                Is.EqualTo(5), "Only the rate whose tag was removed should have changed.");
+                Is.EqualTo(InvokeOnUI(() => viewModel.BaudRateOptions.Count) - 1),
+                "Only the rate whose tag was removed should have changed.");
         }
         finally
         {
@@ -226,7 +228,8 @@ public class LineQualityPageTests : UiTestBase
                 Is.EqualTo("selected"), "Clicking it again should put the rate back.");
 
             Assert.That(InvokeOnUI(() => viewModel.BaudRateOptions.Count(option => option.IsSelected)),
-                Is.EqualTo(6), "Only the row that was clicked should have changed.");
+                Is.EqualTo(InvokeOnUI(() => viewModel.BaudRateOptions.Count)),
+                "Only the row that was clicked should have changed.");
         }
         finally
         {
@@ -245,8 +248,9 @@ public class LineQualityPageTests : UiTestBase
                 Is.EqualTo(TestProfile.Screening), "Screening is the default profile.");
             Assert.That(InvokeOnUI(() => viewModel.Address),
                 Is.EqualTo(LineQualityProtocol.TestAddress), "Address 125 is the dedicated test address.");
-            Assert.That(InvokeOnUI(() => viewModel.BaudRateOptions.Count), Is.EqualTo(6),
-                "The six OSDP baud rates are offered.");
+            Assert.That(InvokeOnUI(() => viewModel.BaudRateOptions.Select(option => option.BaudRate).ToArray()),
+                Is.EqualTo(LineQualityProtocol.DefaultBaudRates.Append(460800)),
+                "The six OSDP baud rates and 460800 are offered.");
         });
     }
 
