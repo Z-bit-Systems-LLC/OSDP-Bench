@@ -1032,6 +1032,34 @@
     <value>応答時間にはシリアルアダプターのレイテンシタイマーが含まれ、通常は各方向16msです。ケーブルの測定としてではなく、200msの返信ウィンドウに対する合格か不合格の判断として扱いましょう。</value>
     <comment>Caveat shown beneath the results table</comment>
   </data>
+  <data name="LineQuality_TimingCaveatLoweredByApplication" xml:space="preserve">
+    <value>OSDP-BenchはFTDIアダプターを1ミリ秒の遅延タイマーで動作させており、応答時間は応答が回線にかかる時間から数ミリ秒以内に収まっています。</value>
+    <comment>Caveat shown beneath the results table when the application drove an FTDI adapter directly with its latency timer at 1 ms</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatLoweredInDriverSettings" xml:space="preserve">
+    <value>デバイスマネージャーではアダプターのレイテンシタイマーがデフォルトより下に設定されているため、応答時間にはアダプターの遅延が最大ミリ秒分含まれます。</value>
+    <comment>Caveat shown beneath the results table when the adapter's latency timer was already lowered in its driver settings. "Device Manager" is the Windows tool's name</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotLowered" xml:space="preserve">
+    <value>応答時間にはFTDIアダプターのレイテンシタイマーから最大16msまで含まれますが、OSDP-Benchではこれを下げることができませんでした。ケーブルの測定値としてではなく、200msの応答ウィンドウに対する合格か不合格かとして扱ってください。</value>
+    <comment>Caveat shown beneath the results table when an FTDI adapter ran at its default latency timer because the application couldn't lower it</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotAdjustable" xml:space="preserve">
+    <value>応答時間には、このポートのアダプターが追加する遅延も含まれますが、OSDP-BenchはFTDIアダプターでのみ制御可能です。ケーブルの寸法ではなく、200msのリプライスウィンドウに対する合格か不合格かの判断として扱ってください。</value>
+    <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
+    <value>OSDP-BenchはFTDIのD2XXライブラリ(ftd2xx.dll)をロードできないため、このFTDIアダプターのレイテンシタイマーを下げることができず、アダプタは各応答時間に最大16msを加算します。FTDIのCDMドライバーをインストールするか、ポート設定でレイテンシタイマー(msec)を1に設定してください &gt; デバイスマネージャーの高度な操作。</value>
+    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
+    <value>OSDP-BenchはFTDIアダプターの遅延タイマーを下げることができません。FTDIのD2XXライブラリには遅延が記載されていないため、アダプターは各応答時間に最大16msを加算します。ポート設定でレイテンシタイマー(ms秒)を1に設定してください &gt; デバイスマネージャーの高度な操作。</value>
+    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
+    <value>OSDP-BenchはFTDIアダプターの遅延タイマーを短縮できるだけです。応答時間には、このポートのアダプターが受信するものを渡す前に加える遅延も含まれます。</value>
+    <comment>Note shown under the serial port selector when the port isn't on an FTDI adapter</comment>
+  </data>
   <data name="LineQuality_LineDetails" xml:space="preserve">
     <value>路線詳細</value>
     <comment>Heading for the report fields that describe the single line just measured</comment>

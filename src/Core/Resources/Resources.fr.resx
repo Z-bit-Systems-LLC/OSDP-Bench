@@ -1032,6 +1032,34 @@
     <value>Les temps de réponse incluent le minuteur de latence de l’adaptateur série, généralement de 16 ms dans chaque direction. Considérez-les comme un échec ou un réussite par rapport à la fenêtre de réponse de 200 ms plutôt que comme une mesure du câble.</value>
     <comment>Caveat shown beneath the results table</comment>
   </data>
+  <data name="LineQuality_TimingCaveatLoweredByApplication" xml:space="preserve">
+    <value>OSDP-Bench a exécuté l’adaptateur FTDI avec un minuteur de latence de 1 ms, donc les temps de réponse sont dans quelques millisecondes après le temps que la réponse a pris sur la ligne.</value>
+    <comment>Caveat shown beneath the results table when the application drove an FTDI adapter directly with its latency timer at 1 ms</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatLoweredInDriverSettings" xml:space="preserve">
+    <value>Le minuteur de latence de l’adaptateur était réglé en dessous de sa valeur par défaut dans le Gestionnaire de périphériques, donc les temps de réponse incluent jusqu’à ce nombre de millisecondes de retard de l’adaptateur.</value>
+    <comment>Caveat shown beneath the results table when the adapter's latency timer was already lowered in its driver settings. "Device Manager" is the Windows tool's name</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotLowered" xml:space="preserve">
+    <value>Les temps de réponse incluent jusqu’à 16 ms provenant du minuteur de latence de l’adaptateur FTDI, que OSDP-Bench n’a pas pu réduire. Considérez-les comme un échec ou un échec par rapport à la fenêtre de réponse de 200 ms plutôt que comme une mesure du câble.</value>
+    <comment>Caveat shown beneath the results table when an FTDI adapter ran at its default latency timer because the application couldn't lower it</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotAdjustable" xml:space="preserve">
+    <value>Les temps de réponse incluent tout délai ajouté par l’adaptateur de ce port, que OSDP-Bench ne peut contrôler que sur les adaptateurs FTDI. Considérez-les comme un échec ou un échec par rapport à la fenêtre de réponse de 200 ms plutôt que comme une mesure du câble.</value>
+    <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
+    <value>OSDP-Bench ne peut pas réduire le minuteur de latence de cet adaptateur FTDI car la bibliothèque D2XX (ftd2xx.dll) de FTDI ne peut pas être chargée, donc l’adaptateur ajoutera jusqu’à 16 ms à chaque temps de réponse. Installez le pilote CDM de FTDI, ou réglez le Latency Timer (msec) sur 1 dans Paramètres du port &gt; Avancé dans le Gestionnaire de périphériques.</value>
+    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
+    <value>OSDP-Bench ne peut pas réduire le minuteur de latence de cet adaptateur FTDI car la bibliothèque D2XX de FTDI ne l’indique pas, donc l’adaptateur ajoutera jusqu’à 16 ms à chaque temps de réponse. Réglez la minuterie de latence (msec) à 1 sous Paramètres du port &gt; Avancé dans le Gestionnaire de périphériques.</value>
+    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
+    <value>OSDP-Bench ne peut réduire que le minuteur de latence des adaptateurs FTDI. Les temps de réponse incluront tout délai supplémentaire ajouté par l’adaptateur de ce port avant qu’il ne transmette ce qu’il reçoit.</value>
+    <comment>Note shown under the serial port selector when the port isn't on an FTDI adapter</comment>
+  </data>
   <data name="LineQuality_LineDetails" xml:space="preserve">
     <value>Détails de la ligne</value>
     <comment>Heading for the report fields that describe the single line just measured</comment>

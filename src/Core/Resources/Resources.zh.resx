@@ -1032,6 +1032,34 @@
     <value>响应时间包括串行适配器的延迟定时器，通常双向16毫秒。把它们当作200毫秒回复窗口的合格或不通过，而不是线缆的测量值。</value>
     <comment>Caveat shown beneath the results table</comment>
   </data>
+  <data name="LineQuality_TimingCaveatLoweredByApplication" xml:space="preserve">
+    <value>OSDP-Bench 对 FTDI 适配器的延迟计时器只有 1 毫秒，因此响应时间与回复在线路上所用时间相差几毫秒。</value>
+    <comment>Caveat shown beneath the results table when the application drove an FTDI adapter directly with its latency timer at 1 ms</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatLoweredInDriverSettings" xml:space="preserve">
+    <value>适配器的延迟计时器在设备管理器中设置低于默认值，因此响应时间最多包含适配器延迟的毫秒数。</value>
+    <comment>Caveat shown beneath the results table when the adapter's latency timer was already lowered in its driver settings. "Device Manager" is the Windows tool's name</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotLowered" xml:space="preserve">
+    <value>响应时间最多包含来自 FTDI 适配器延迟计时器的 16 毫秒，而 OSDP-Bench 无法降低这个时间。把响应时间当作对 200 毫秒回复窗口的通过或不通过，而不是线缆的测量值。</value>
+    <comment>Caveat shown beneath the results table when an FTDI adapter ran at its default latency timer because the application couldn't lower it</comment>
+  </data>
+  <data name="LineQuality_TimingCaveatNotAdjustable" xml:space="preserve">
+    <value>响应时间包括该端口适配器添加的任何延迟，OSDP-Bench只能在FTDI适配器上控制。将它们视为对200毫秒回复窗口的通过或不通过，而非线缆的测量。</value>
+    <comment>Caveat shown beneath the results table when the port isn't on an FTDI adapter</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerLibraryUnavailable" xml:space="preserve">
+    <value>OSDP-Bench 无法降低该 FTDI 适配器的延迟计时器，因为 FTDI 的 D2XX 库（ftd2xx.dll）无法加载，因此适配器每个响应时间最多会增加 16 毫秒。安装 FTDI 的 CDM 驱动程序，或在端口设置中将延迟计时器（mssec）设置为 1 &gt; 设备管理器中的高级版。</value>
+    <comment>Warning shown under the serial port selector. "D2XX", "ftd2xx.dll" and "CDM" are FTDI product names; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerAdapterNotReachable" xml:space="preserve">
+    <value>OSDP-Bench 无法降低该 FTDI 适配器的延迟计时器，因为 FTDI 的 D2XX 库中没有列出该时间，因此适配器每个响应时间最多会增加 16 毫秒。在端口设置中将延迟计时器（msec）设置为 1 &gt; 设备管理器中的高级版。</value>
+    <comment>Warning shown under the serial port selector. "D2XX" is an FTDI product name; "Latency Timer (msec)", "Port Settings" and "Advanced" are the labels in the Windows Device Manager dialog</comment>
+  </data>
+  <data name="LineQuality_LatencyTimerNotAdjustable" xml:space="preserve">
+    <value>OSDP-Bench 只能降低 FTDI 适配器的延迟计时器。响应时间将包括该端口适配器在传递接收信息前所添加的任何延迟。</value>
+    <comment>Note shown under the serial port selector when the port isn't on an FTDI adapter</comment>
+  </data>
   <data name="LineQuality_LineDetails" xml:space="preserve">
     <value>线路详情</value>
     <comment>Heading for the report fields that describe the single line just measured</comment>
